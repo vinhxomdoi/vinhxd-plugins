@@ -55,11 +55,9 @@ class Vinhxd_GA4_Post_Views {
 	}
 
 	public static function sync_views_from_ga4() {
-		$property_id = get_option( 'vinhxd_ga4_property_id', '' );
-		$sa_json     = get_option( 'vinhxd_ga4_service_account_json', '' );
-		if ( empty( $property_id ) || empty( $sa_json ) ) return;
+		if ( ! Vinhxd_GA4_Google_Auth::is_ga4_ready() ) return;
 
-		$client = new Vinhxd_GA4_Client( $sa_json, $property_id );
+		$client = Vinhxd_GA4_Client::from_settings();
 
 		$report = $client->run_report( array(
 			'dateRanges' => array( array( 'startDate' => '2015-08-14', 'endDate' => 'today' ) ),

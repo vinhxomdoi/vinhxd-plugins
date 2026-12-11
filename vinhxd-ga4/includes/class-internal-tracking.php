@@ -336,9 +336,10 @@ class Vinhxd_GA4_Internal_Tracking {
 	 * vì khi khách click sang trang thứ 2 thì referrer sẽ trở thành chính domain của mình.
 	 */
 	public static function detect_source( $gclid = '', $keyword = '' ) {
-		if ( ! empty( $gclid ) || ( $keyword && $keyword !== '(không có)' ) ) {
+		if ( ! empty( $gclid ) || ( $keyword && $keyword !== '(không có)' ) || ! empty( $_GET['gbraid'] ) || ! empty( $_GET['wbraid'] ) ) {
 			return 'Google Ads';
 		}
+		if ( ! empty( $_GET['fbclid'] ) ) return 'Facebook';
 
 		$ref = $_COOKIE['ga_referrer'] ?? ( $_SERVER['HTTP_REFERER'] ?? '' );
 		$ref = strtolower( esc_url_raw( wp_unslash( (string) $ref ) ) );
@@ -425,7 +426,11 @@ class Vinhxd_GA4_Internal_Tracking {
 
 		$found = false;
 		foreach ( $map[ $device_id ] as &$entry ) {
-			if ( $entry['ip'] === $ip ) { $entry['ts'] = time(); $found = true; break; }
+			if ( $entry['ip'] === $ip ) {
+				// Đã ghi nhận IP này trong 1 giờ qua => bỏ qua, không ghi DB (bản cũ ghi lại ở MỌI lượt xem trang)
+				if ( time() - (int) $entry['ts'] < HOUR_IN_SECONDS ) { unset( $entry ); return; }
+				$entry['ts'] = time(); $found = true; break;
+			}
 		}
 		unset( $entry );
 		if ( ! $found ) $map[ $device_id ][] = array( 'ip' => $ip, 'ts' => time() );
@@ -580,7 +585,7 @@ class Vinhxd_GA4_Internal_Tracking {
 	// GHI LOG
 	// ============================================================
 
-	public static function write_log( $type = 'visit', $destination_url = '', $conversion_name = '', $source_page = '', $device_id = '', $risk_flags = array() ) {
+	public static function write_log( $type = 'visit', $destination_url = '', $conversion_name = '', $source_page = '', $device_id = '', $risk_flags = array(), $extra = array() ) {
 		if ( self::is_bot() ) return;
 
 		$info = self::get_visitor_details();
@@ -590,71 +595,26 @@ class Vinhxd_GA4_Internal_Tracking {
 		// nhiều người dùng thật nên không có giá trị ghi log/chặn - loại ngay tại đây.
 		if ( self::is_google_prefetch_proxy_ip( $info['ip'] ) ) return;
 
-		$file = self::get_log_file();
-		self::protect_log_dir( trailingslashit( dirname( $file ) ) );
-
-		// Khoá file trong suốt quá trình đọc-sửa-ghi: bản cũ chỉ khoá lúc ghi nên 2 click cùng lúc làm mất dòng
-		$fh = @fopen( $file, 'c+' );
-		if ( ! $fh ) return;
-		if ( ! flock( $fh, LOCK_EX ) ) { fclose( $fh ); return; }
-
-		$content = stream_get_contents( $fh );
-		if ( $content === '' || $content === false ) {
-			$content = "datetime,ip,action,keyword,device,source,count,referrer,destination_url,conversion_name,source_page,device_id,risk_flags\n";
+		// v1.16: nguồn / từ khóa do trình duyệt xác định (nguồn cuối của phiên) chính xác hơn cookie phía server
+		foreach ( array( 'source', 'keyword', 'gclid' ) as $k ) {
+			if ( ! empty( $extra[ $k ] ) ) { $info[ $k ] = $extra[ $k ]; unset( $extra[ $k ] ); }
 		}
 
-		$action_labels = array(
-			'call'      => 'Call Click',
-			'zalo'      => 'Zalo Click',
-			'form_lead' => 'Gửi Form',
-			'click'     => 'Click',
-			'visit'     => 'Visit',
-		);
-		$action_label = $action_labels[ $type ] ?? 'Visit';
-
-		$rows    = preg_split( '/(?<=\n)/', $content, -1, PREG_SPLIT_NO_EMPTY );
-		$updated = false;
-		$now     = current_time( 'mysql' );
-
-		// Gộp các lượt trùng (cùng IP + cùng hành động) trong vòng 3 phút thành 1 dòng, tăng cột "Lượt"
-		for ( $i = count( $rows ) - 1; $i >= 1; $i-- ) {
-			$data = str_getcsv( $rows[ $i ] );
-			// Log ghi theo thời gian => gặp dòng cũ hơn 10 phút là dừng, không cần duyệt toàn bộ file
-			if ( ! empty( $data[0] ) && strtotime( $now ) - strtotime( $data[0] ) > 600 ) break;
-			if ( isset( $data[1] ) && $data[1] === $info['ip'] && ( $data[2] ?? '' ) === $action_label
-				&& ( strtotime( $now ) - strtotime( $data[0] ) < 180 ) ) {
-				$data[6] = (int) ( $data[6] ?? 0 ) + 1;
-				while ( count( $data ) < 13 ) $data[] = '';
-				if ( $destination_url ) $data[8]  = $destination_url;
-				if ( $conversion_name ) $data[9]  = $conversion_name;
-				if ( $source_page )     $data[10] = $source_page;
-				if ( $device_id )       $data[11] = $device_id;
-				if ( ! empty( $risk_flags ) ) {
-					$existing = array_filter( explode( '|', $data[12] ?? '' ) );
-					$data[12] = implode( '|', array_unique( array_merge( $existing, $risk_flags ) ) );
-				}
-				$rows[ $i ] = self::csv_row( $data );
-				$updated = true;
-				break;
-			}
-		}
-
-		if ( ! $updated ) {
-			$referrer = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : 'Direct';
-			$rows[] = self::csv_row( array(
-				$now, $info['ip'], $action_label, $info['keyword'],
-				$info['device'], $info['source'], 1,
-				$referrer, $destination_url, $conversion_name, $source_page,
-				$device_id, implode( '|', $risk_flags ),
-			) );
-		}
-
-		rewind( $fh );
-		ftruncate( $fh, 0 );
-		fwrite( $fh, implode( '', $rows ) );
-		fflush( $fh );
-		flock( $fh, LOCK_UN );
-		fclose( $fh );
+		// v1.15: ghi vào bảng database (thay file CSV) - nhanh, không phụ thuộc dung lượng log
+		Vinhxd_GA4_Log_Store::log( $extra + array(
+			'ip'              => $info['ip'],
+			'action'          => $type,
+			'keyword'         => $info['keyword'],
+			'gclid'           => $info['gclid'],
+			'device'          => $info['device'],
+			'source'          => $info['source'],
+			'referrer'        => isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : 'Direct',
+			'destination_url' => $destination_url,
+			'conversion_name' => $conversion_name,
+			'source_page'     => $source_page,
+			'device_id'       => $device_id,
+			'risk_flags'      => $risk_flags,
+		) );
 	}
 
 	// ============================================================
@@ -685,7 +645,7 @@ class Vinhxd_GA4_Internal_Tracking {
 			self::record_device_ip( self::clean_device_id( wp_unslash( $_COOKIE['vinhxd_device_id'] ) ), self::get_client_ip() );
 		}
 
-		if ( ! empty( $_GET['gclid'] ) || ! empty( $_GET['keyword'] ) ) {
+		if ( ! empty( $_GET['gclid'] ) || ! empty( $_GET['keyword'] ) || ! empty( $_GET['gbraid'] ) || ! empty( $_GET['wbraid'] ) ) {
 			$lock = 'ga_v_' . md5( self::get_client_ip() );
 			if ( ! get_transient( $lock ) ) {
 				set_transient( $lock, 1, 180 );
@@ -721,7 +681,7 @@ class Vinhxd_GA4_Internal_Tracking {
 		if ( self::is_bot() ) wp_send_json_success();
 
 		$type = sanitize_key( wp_unslash( $_POST['type'] ?? '' ) );
-		if ( ! in_array( $type, array( 'call', 'zalo', 'click' ), true ) ) wp_send_json_success();
+		if ( ! in_array( $type, array( 'call', 'zalo', 'click', 'visit', 'lead_enrich' ), true ) ) wp_send_json_success();
 
 		if ( self::is_rate_limited( self::get_client_ip() ) ) wp_send_json_success();
 
@@ -732,6 +692,8 @@ class Vinhxd_GA4_Internal_Tracking {
 		$webdriver   = isset( $_POST['webdriver'] ) && $_POST['webdriver'] === '1';
 		$time_to_click   = isset( $_POST['time_to_click'] ) && $_POST['time_to_click'] !== '' ? (int) $_POST['time_to_click'] : null;
 		$had_interaction = isset( $_POST['had_interaction'] ) ? ( $_POST['had_interaction'] === '1' ) : null;
+		// Beacon "visit" do script tự gửi (không phải khách bấm) => không xét click nhanh / không tương tác
+		if ( $type === 'visit' ) { $time_to_click = null; $had_interaction = null; }
 
 		$conversion_name = $selector ? self::resolve_conversion_name( $selector ) : '';
 
@@ -746,8 +708,67 @@ class Vinhxd_GA4_Internal_Tracking {
 			'had_interaction' => $had_interaction,
 		) );
 
-		self::write_log( $type, $destination, $conversion_name, $source_page, $device_id, $risk_flags );
+		$journey = self::parse_journey();
+
+		// Lead VinhXD Ô tô: dòng đã được ghi phía server (hook vinhxd_lead_created) → chỉ bổ sung dữ liệu trình duyệt
+		if ( $type === 'lead_enrich' ) {
+			$lead_id = isset( $_POST['lead_id'] ) ? (int) $_POST['lead_id'] : 0;
+			$payload = $journey + array( 'device_id' => $device_id, 'risk_flags' => $risk_flags );
+			if ( $lead_id ) {
+				Vinhxd_GA4_Log_Store::enrich_by_ref( 'xd_lead:' . $lead_id, self::get_client_ip(), $payload );
+			} else {
+				// VinhXD Ô tô 4.0 / Chatbot: trình duyệt không biết mã lead → khớp lead mới nhất cùng IP trong 3 phút
+				$ref = sanitize_key( wp_unslash( $_POST['ref'] ?? '' ) );
+				Vinhxd_GA4_Log_Store::enrich_latest( $ref === 'vxcb' ? 'vxcb:' : 'xd_lead:', self::get_client_ip(), $payload );
+			}
+			wp_send_json_success();
+		}
+
+		// Beacon "visit": trang được phục vụ từ cache (server không chạy) hoặc bổ sung hành trình cho lượt server đã ghi
+		if ( $type === 'visit' ) {
+			$journey['no_hit'] = true;
+			if ( empty( $journey['source'] ) || $journey['source'] !== 'Google Ads' ) wp_send_json_success(); // chỉ ghi Visit cho khách từ quảng cáo (như bản cũ)
+		}
+
+		self::write_log( $type, $destination, $conversion_name, $source_page, $device_id, $risk_flags, $journey );
 		wp_send_json_success();
+	}
+
+	/** Nguồn hợp lệ (giữ thống nhất với bộ lọc ở trang Nhật ký) */
+	const SOURCES = array( 'Google Ads', 'Facebook', 'Zalo', 'TikTok', 'Google (tự nhiên)', 'Tự nhiên/Khác' );
+
+	/**
+	 * Hành trình khách do tracking.js gửi kèm (v1.16):
+	 * j_src / j_kw / j_click / j_camp : nguồn cuối của phiên (lúc liên hệ)
+	 * j_ft     : nguồn đầu tiên khách biết tới web, dạng "Nguồn|từ khóa hoặc chiến dịch"
+	 * j_visit  : lần ghé thứ mấy · j_first : thời điểm lần đầu ghé (ms) · j_pages : số trang đã xem trong phiên
+	 * j_land   : trang đáp của phiên
+	 */
+	public static function parse_journey() {
+		$g = function( $k, $max = 200 ) { return isset( $_POST[ $k ] ) ? self::clean_text( wp_unslash( $_POST[ $k ] ), $max ) : ''; };
+		$out = array();
+
+		$src = $g( 'j_src', 50 );
+		if ( $src !== '' ) $out['source'] = in_array( $src, self::SOURCES, true ) ? $src : 'Tự nhiên/Khác';
+		if ( $g( 'j_kw' ) !== '' )    $out['keyword']  = $g( 'j_kw' );
+		if ( $g( 'j_click', 255 ) !== '' ) $out['gclid'] = $g( 'j_click', 255 );
+		if ( $g( 'j_camp', 150 ) !== '' )  $out['campaign'] = $g( 'j_camp', 150 );
+
+		$ft = $g( 'j_ft' );
+		if ( $ft !== '' ) {
+			$parts = explode( '|', $ft, 2 );
+			if ( ! in_array( $parts[0], self::SOURCES, true ) ) $parts[0] = 'Tự nhiên/Khác';
+			$out['first_touch'] = implode( '|', $parts );
+		}
+		if ( isset( $_POST['j_land'] ) ) $out['landing_page'] = substr( esc_url_raw( wp_unslash( $_POST['j_land'] ) ), 0, 500 );
+
+		if ( isset( $_POST['j_visit'] ) && (int) $_POST['j_visit'] > 0 ) $out['visit_no'] = min( 9999, (int) $_POST['j_visit'] );
+		if ( isset( $_POST['j_pages'] ) && (int) $_POST['j_pages'] > 0 ) $out['pages_viewed'] = min( 9999, (int) $_POST['j_pages'] );
+		if ( ! empty( $_POST['j_first'] ) ) {
+			$first = (int) ( (float) $_POST['j_first'] / 1000 );
+			if ( $first > 1500000000 && $first <= time() + 60 ) $out['decide_hours'] = (int) floor( max( 0, time() - $first ) / HOUR_IN_SECONDS );
+		}
+		return $out;
 	}
 
 	/** Truyền cấu hình cho script frontend (dùng chung script với phần bắn event GA4) */
@@ -755,6 +776,8 @@ class Vinhxd_GA4_Internal_Tracking {
 		wp_localize_script( $handle, 'vinhxdGA4Internal', array(
 			'ajax_url' => admin_url( 'admin-ajax.php' ),
 			'rules'    => array_values( self::get_tracked_rules() ),
+			'ga4_lead' => get_option( 'vinhxd_ga4_send_generate_lead', '1' ) === '1' ? 1 : 0,
+			'host'     => wp_parse_url( home_url(), PHP_URL_HOST ),
 		) );
 	}
 
@@ -766,346 +789,23 @@ class Vinhxd_GA4_Internal_Tracking {
 		if ( ! current_user_can( 'manage_options' ) ) wp_die( 'Không có quyền.' );
 		check_admin_referer( 'ga_clear_logs_nonce' );
 
-		$file = self::get_log_file();
-		if ( file_exists( $file ) ) unlink( $file );
+		Vinhxd_GA4_Log_Store::delete_all();
 
 		wp_safe_redirect( admin_url( 'admin.php?page=vinhxd-ga4-logs&cleared=1' ) );
 		exit;
 	}
 
+	/** Trang Nhật ký chuyển đổi - giao diện nằm ở Vinhxd_GA4_Log_Admin (v1.15) */
 	public static function render_admin_page() {
-		if ( ! current_user_can( 'manage_options' ) ) return;
-
-		$file   = self::get_log_file();
-		$filter = isset( $_GET['log_filter'] ) ? sanitize_text_field( $_GET['log_filter'] ) : 'all';
-		$source_filter = isset( $_GET['log_source'] ) ? sanitize_text_field( $_GET['log_source'] ) : 'all';
-
-		$ga4_configured = get_option( 'vinhxd_ga4_property_id', '' ) && get_option( 'vinhxd_ga4_service_account_json', '' );
-		$ads_configured = get_option( 'vinhxd_ads_refresh_token', '' ) && get_option( 'vinhxd_ads_customer_id', '' );
-		?>
-		<style>
-			#ads-logs-wrap { max-width:1300px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-			#ads-logs-wrap h1 { color:#0E9577; font-size:22px; font-weight:700; margin-bottom:4px; }
-			.ads-notice { background:#f0fdf9; border-left:4px solid #0E9577; padding:12px 16px; border-radius:4px; margin-bottom:12px; font-size:13.5px; color:#1a1a1a; }
-			.ads-notice a { color:#0E9577; font-weight:600; text-decoration:none; }
-			.ads-notice-ga { background:#fffbea; border-left:4px solid #dba617; padding:12px 16px; border-radius:4px; margin-bottom:20px; font-size:13.5px; color:#1a1a1a; }
-			.ads-notice-ga a { color:#b8860b; font-weight:600; }
-			.ads-toolbar { display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid #e5e7eb; border-radius:8px; padding:12px 16px; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
-			.ads-filters { display:flex; gap:6px; flex-wrap:wrap; }
-			.ads-filters input[type=radio] { display:none; }
-			.ads-filters label { padding:7px 16px; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; border:1.5px solid #e5e7eb; color:#555; background:#fafafa; transition:all .15s; user-select:none; }
-			.ads-filters input[type=radio]:checked + label { background:#0E9577; border-color:#0E9577; color:#fff; }
-			.ads-filters label:hover { border-color:#0E9577; color:#0E9577; }
-			.ads-filters input[type=radio]:checked + label:hover { color:#fff; }
-			.ads-toolbar-right { display:flex; gap:8px; align-items:center; }
-			.ads-btn-danger { display:inline-flex; align-items:center; gap:6px; background:#fff; color:#dc2626 !important; padding:7px 16px; border-radius:6px; font-size:13px; font-weight:600; text-decoration:none !important; border:1.5px solid #fca5a5; transition:all .15s; cursor:pointer; }
-			.ads-btn-danger:hover { background:#fee2e2; border-color:#dc2626; }
-			.ads-meta { font-size:12.5px; color:#888; margin-bottom:10px; }
-			.ads-meta strong { color:#0E9577; }
-			.ads-success-msg { background:#f0fdf9; border-left:4px solid #0E9577; padding:10px 16px; border-radius:4px; margin-bottom:14px; font-size:13.5px; color:#065f46; }
-			#ads-logs-wrap table { border-radius:8px; overflow:hidden; border:1px solid #e5e7eb; border-collapse:separate; border-spacing:0; width:100%; font-size:13px; background:#fff; }
-			#ads-logs-wrap table thead tr { background:#0E9577 !important; }
-			#ads-logs-wrap table thead th { color:#fff !important; font-weight:600; padding:11px 14px; border:none; font-size:12.5px; letter-spacing:.3px; text-transform:uppercase; }
-			#ads-logs-wrap table tbody tr:hover td { filter:brightness(0.96); }
-			#ads-logs-wrap table tbody td { padding:9px 14px; border-bottom:1px solid #f0f0f0; vertical-align:middle; }
-			.badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11.5px; font-weight:600; }
-			.badge-visit { background:#f3f4f6; color:#555; }
-			.badge-call  { background:#fee2e2; color:#b91c1c; }
-			.badge-zalo  { background:#dbeafe; color:#1d4ed8; }
-			.badge-form  { background:#dcfce7; color:#15803d; }
-			.badge-click { background:#f3f0ff; color:#6d28d9; }
-			.src-badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11.5px; font-weight:600; }
-			.src-ads    { background:#fef3c7; color:#b45309; }
-			.src-fb     { background:#dbeafe; color:#1d4ed8; }
-			.src-zalo   { background:#e0f2fe; color:#0369a1; }
-			.src-google { background:#dcfce7; color:#15803d; }
-			.src-other  { background:#f3f4f6; color:#555; }
-			.ip-abnormal { color:#dc2626; font-weight:700; }
-			.ip-count-badge { display:inline-block; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:10px; font-size:10.5px; font-weight:700; padding:1px 6px; margin-left:4px; vertical-align:middle; }
-			.dest-btn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:6px; background:#f0fdf9; border:1.5px solid #0E9577; color:#0E9577; text-decoration:none; font-size:16px; font-weight:700; line-height:1; transition:all .15s; }
-			.dest-btn:hover { background:#0E9577; color:#fff; text-decoration:none; }
-			.dest-empty { color:#ddd; }
-			.cls-badge { display:inline-block; padding:3px 9px; border-radius:4px; font-size:11.5px; font-weight:600; background:#f3f0ff; color:#6d28d9; border:1px solid #ddd6fe; }
-			.cls-empty { color:#ccc; }
-			.risk-badge { display:inline-block; padding:2px 7px; border-radius:10px; font-size:10.5px; font-weight:600; margin:1px 3px 1px 0; cursor:help; }
-			.risk-high { background:#fee2e2; color:#b91c1c; }
-			.risk-mid  { background:#ffedd5; color:#c2410c; }
-			.risk-low  { background:#f3f4f6; color:#6b7280; }
-			.risk-empty { color:#ddd; }
-			.ads-stats { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
-			.ads-stat-card { flex:1; min-width:130px; background:#fff; border:1px solid #e5e7eb; border-radius:8px; padding:12px 16px; }
-			.ads-stat-card .num { font-size:22px; font-weight:700; color:#0E9577; }
-			.ads-stat-card.is-risk .num { color:#dc2626; }
-			.ads-stat-card .lbl { font-size:12px; color:#888; margin-top:2px; }
-			.ads-source-select { padding:7px 12px; border-radius:6px; border:1.5px solid #e5e7eb; font-size:13px; color:#333; background:#fafafa; }
-			.block-badge-done { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; background:#fee2e2; color:#b91c1c; cursor:help; }
-			.vinhxd-block-ip-btn { color:#b91c1c !important; border-color:#fca5a5 !important; }
-			.vinhxd-block-ip-btn:hover { background:#fee2e2 !important; }
-			.block-ip-result.is-ok { color:#15803d; }
-			.block-ip-result.is-err { color:#b91c1c; }
-			#ga-confirm-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:99999; align-items:center; justify-content:center; }
-			#ga-confirm-modal.open { display:flex; }
-			#ga-confirm-box { background:#fff; border-radius:12px; padding:28px 32px; max-width:420px; width:90%; box-shadow:0 8px 40px rgba(0,0,0,.18); text-align:center; }
-			#ga-confirm-box h3 { color:#dc2626; font-size:17px; margin-bottom:10px; }
-			#ga-confirm-box p { color:#555; font-size:13.5px; margin-bottom:22px; }
-			#ga-confirm-box .btn-row { display:flex; gap:10px; justify-content:center; }
-			#ga-confirm-box .btn-cancel { padding:9px 22px; border-radius:6px; border:1.5px solid #e5e7eb; background:#fafafa; color:#555; font-size:13px; font-weight:600; cursor:pointer; }
-			#ga-confirm-box .btn-confirm { padding:9px 22px; border-radius:6px; border:none; background:#dc2626; color:#fff; font-size:13px; font-weight:600; cursor:pointer; }
-			#ga-confirm-box .btn-confirm:hover { background:#b91c1c; }
-		</style>
-
-		<div id="ga-confirm-modal">
-			<div id="ga-confirm-box">
-				<h3>⚠️ Xóa toàn bộ bản ghi?</h3>
-				<p>Tất cả dữ liệu theo dõi chuyển đổi sẽ bị xóa vĩnh viễn và không thể khôi phục.</p>
-				<div class="btn-row">
-					<button class="btn-cancel" type="button" onclick="document.getElementById('ga-confirm-modal').classList.remove('open')">Hủy</button>
-					<button class="btn-confirm" type="button" onclick="document.getElementById('ga-clear-form').submit()">Xóa toàn bộ</button>
-				</div>
-			</div>
-		</div>
-
-		<div class="wrap" id="ads-logs-wrap">
-			<h1>📊 Nhật ký quảng cáo &amp; Chuyển đổi</h1>
-			<div class="ads-notice">
-				💡 Truy cập <a href="https://vinhxd.com/chuyendoi" target="_blank">vinhxd.com/chuyendoi</a> để xem hướng dẫn <strong>show từ khóa từ Google Ads</strong> và cách <strong>lấy &amp; chặn IP trong Google Ads</strong>.
-			</div>
-
-			<?php if ( ! $ga4_configured ) : ?>
-				<div class="ads-notice-ga">
-					📈 Đây là thống kê nội bộ của website. Để có bức tranh tổng thể hơn về traffic, hãy <a href="<?php echo esc_url( admin_url( 'admin.php?page=vinhxd-ga4-settings' ) ); ?>">cài đặt Google Analytics</a> vào để xem data chi tiết hơn.
-				</div>
-			<?php endif; ?>
-
-			<?php if ( ! $ads_configured ) : ?>
-				<div class="ads-notice-ga">
-					🚫 Muốn chặn IP click tặc ngay tại đây (không cần mở Google Ads)? <a href="<?php echo esc_url( admin_url( 'admin.php?page=vinhxd-ga4-ads' ) ); ?>">Kết nối Google Ads</a> và chọn tài khoản cho website này.
-				</div>
-			<?php endif; ?>
-
-			<?php if ( isset( $_GET['cleared'] ) ) : ?>
-				<div class="ads-success-msg">✅ Đã xóa toàn bộ bản ghi thành công.</div>
-			<?php endif; ?>
-
-			<?php if ( ! file_exists( $file ) ) { echo '<p>Chưa có dữ liệu.</p></div>'; return; } ?>
-
-			<form id="ga-clear-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:none;">
-				<input type="hidden" name="action" value="vinhxd_ga4_clear_logs">
-				<?php wp_nonce_field( 'ga_clear_logs_nonce' ); ?>
-			</form>
-
-			<div class="ads-toolbar">
-				<form method="get" style="margin:0; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-					<input type="hidden" name="page" value="vinhxd-ga4-logs">
-					<div class="ads-filters">
-						<?php
-						$filters = array(
-							'all'        => '🗂 Tất cả',
-							'conversion' => '🔥 Chỉ chuyển đổi',
-							'frequent'   => '🚨 Nghi vấn click tặc',
-						);
-						foreach ( $filters as $val => $label ) {
-							$checked = ( $filter === $val ) ? 'checked' : '';
-							echo "<input type='radio' name='log_filter' id='f_{$val}' value='{$val}' {$checked} onchange='this.form.submit()'>
-								  <label for='f_{$val}'>{$label}</label>";
-						}
-						?>
-					</div>
-					<select name="log_source" class="ads-source-select" onchange="this.form.submit()">
-						<?php
-						$source_options = array(
-							'all'               => 'Tất cả nguồn',
-							'Google Ads'        => 'Chỉ Google Ads',
-							'Facebook'          => 'Chỉ Facebook',
-							'Zalo'              => 'Chỉ Zalo',
-							'Google (tự nhiên)' => 'Chỉ Google (tự nhiên)',
-							'Tự nhiên/Khác'     => 'Tự nhiên/Khác',
-						);
-						foreach ( $source_options as $val => $label ) {
-							echo '<option value="' . esc_attr( $val ) . '" ' . selected( $source_filter, $val, false ) . '>' . esc_html( $label ) . '</option>';
-						}
-						?>
-					</select>
-				</form>
-				<div class="ads-toolbar-right">
-					<button class="ads-btn-danger" type="button" onclick="document.getElementById('ga-confirm-modal').classList.add('open')">
-						🗑 Xóa toàn bộ bản ghi
-					</button>
-				</div>
-			</div>
-
-			<?php
-			$lines = file( $file );
-			array_shift( $lines );
-			$rows = array();
-			foreach ( $lines as $ln ) {
-				$c = str_getcsv( $ln );
-				while ( count( $c ) < 13 ) $c[] = '';
-				if ( count( $c ) >= 7 ) $rows[] = $c;
-			}
-
-			$ip_visit_count = array();
-			foreach ( $rows as $c ) {
-				if ( $c[2] === 'Visit' ) $ip_visit_count[ $c[1] ] = ( $ip_visit_count[ $c[1] ] ?? 0 ) + (int) ( $c[6] ?? 1 );
-			}
-
-			$conversion_actions = array( 'Call Click', 'Zalo Click', 'Gửi Form', 'Click' );
-
-			$filtered = array();
-			foreach ( $rows as $c ) {
-				$is_flagged = trim( $c[12] ?? '' ) !== '' || ( $ip_visit_count[ $c[1] ] ?? 0 ) > 3;
-
-				if ( $filter === 'conversion' && ! in_array( $c[2], $conversion_actions, true ) ) continue;
-				if ( $filter === 'frequent'   && ! $is_flagged ) continue;
-				if ( $source_filter !== 'all' && trim( $c[5] ?? '' ) !== $source_filter ) continue;
-				$filtered[] = $c;
-			}
-
-			// Thẻ thống kê nhanh (tính trên tập đã lọc, để quan sát tổng thể theo đúng bộ lọc đang chọn)
-			$stat_calls = 0; $stat_zalo = 0; $stat_forms = 0; $stat_clicks = 0; $stat_flagged = 0;
-			foreach ( $filtered as $c ) {
-				switch ( $c[2] ) {
-					case 'Call Click': $stat_calls  += (int) ( $c[6] ?? 1 ); break;
-					case 'Zalo Click': $stat_zalo   += (int) ( $c[6] ?? 1 ); break;
-					case 'Gửi Form':   $stat_forms  += (int) ( $c[6] ?? 1 ); break;
-					case 'Click':      $stat_clicks += (int) ( $c[6] ?? 1 ); break;
-				}
-				if ( trim( $c[12] ?? '' ) !== '' || ( $ip_visit_count[ $c[1] ] ?? 0 ) > 3 ) $stat_flagged++;
-			}
-			?>
-
-			<div class="ads-stats">
-				<div class="ads-stat-card"><div class="num"><?php echo (int) $stat_calls; ?></div><div class="lbl">📞 Gọi điện</div></div>
-				<div class="ads-stat-card"><div class="num"><?php echo (int) $stat_zalo; ?></div><div class="lbl">💬 Zalo</div></div>
-				<div class="ads-stat-card"><div class="num"><?php echo (int) $stat_forms; ?></div><div class="lbl">📝 Gửi Form</div></div>
-				<div class="ads-stat-card"><div class="num"><?php echo (int) $stat_clicks; ?></div><div class="lbl">🖱 Click khác</div></div>
-				<div class="ads-stat-card is-risk"><div class="num"><?php echo (int) $stat_flagged; ?></div><div class="lbl">🚨 Nghi vấn</div></div>
-			</div>
-
-
-			<p class="ads-meta">Hiển thị <strong><?php echo count( $filtered ); ?></strong> bản ghi.</p>
-
-			<table>
-				<thead>
-					<tr>
-						<th>Thời gian</th>
-						<th>IP</th>
-						<th>Hành động</th>
-						<th>Nguồn</th>
-						<th style="text-align:center;">Lượt</th>
-						<th style="text-align:center;">Trang nguồn</th>
-						<th style="text-align:center;">Tên chuyển đổi</th>
-						<th>Thiết bị</th>
-						<th>Nghi vấn</th>
-						<th>Google Ads</th>
-					</tr>
-				</thead>
-				<tbody>
-				<?php foreach ( array_reverse( $filtered ) as $c ) :
-					$action = $c[2];
-					$row_bg = ''; $badge_class = 'badge-visit';
-					if ( $action === 'Call Click' ) { $row_bg = 'background:#fff5f5;'; $badge_class = 'badge-call'; }
-					if ( $action === 'Zalo Click' ) { $row_bg = 'background:#f0f6ff;'; $badge_class = 'badge-zalo'; }
-					if ( $action === 'Gửi Form' )   { $row_bg = 'background:#f0fff8;'; $badge_class = 'badge-form'; }
-					if ( $action === 'Click' )      { $row_bg = 'background:#faf8ff;'; $badge_class = 'badge-click'; }
-					$label = $action === 'Gửi Form' ? '🔥 Gửi Form' : $action;
-
-					$source_page = trim( $c[10] ?? '' );
-					$conv_name   = trim( $c[9] ?? '' );
-					$source      = trim( $c[5] ?? '' );
-					$ip_count    = $ip_visit_count[ $c[1] ] ?? 0;
-					$is_abnormal = $ip_count > 3;
-
-					// Log cũ lưu CSS class ở cột này -> vẫn đổi được sang tên thân thiện
-					$conv_display = $conv_name ? self::resolve_conversion_name( $conv_name ) : '';
-
-					$src_class = 'src-other';
-					if ( strpos( $source, 'Google Ads' ) !== false )   $src_class = 'src-ads';
-					elseif ( strpos( $source, 'Facebook' ) !== false ) $src_class = 'src-fb';
-					elseif ( strpos( $source, 'Zalo' ) !== false )     $src_class = 'src-zalo';
-					elseif ( strpos( $source, 'Google' ) !== false )   $src_class = 'src-google';
-				?>
-					<tr style="<?php echo $row_bg; ?>">
-						<td style="color:#777;font-size:12px;"><?php echo esc_html( $c[0] ); ?></td>
-						<td>
-							<span<?php if ( $is_abnormal ) echo ' class="ip-abnormal"'; ?>><?php echo esc_html( $c[1] ); ?></span>
-							<?php if ( $is_abnormal ) : ?>
-								<span class="ip-count-badge"><?php echo (int) $ip_count; ?>x</span>
-							<?php endif; ?>
-						</td>
-						<td><span class="badge <?php echo $badge_class; ?>"><?php echo esc_html( $label ); ?></span></td>
-						<td>
-							<span class="src-badge <?php echo $src_class; ?>"><?php echo esc_html( $source ?: 'Tự nhiên/Khác' ); ?></span>
-							<?php if ( ! empty( $c[3] ) && $c[3] !== '(không có)' ) : ?>
-								<br><span style="font-size:11px;color:#888;">🔍 <?php echo esc_html( $c[3] ); ?></span>
-							<?php endif; ?>
-						</td>
-						<td style="text-align:center;font-weight:700;color:#0E9577;"><?php echo (int) $c[6]; ?></td>
-						<td style="text-align:center;">
-							<?php if ( ! empty( $source_page ) ) : ?>
-								<a href="<?php echo esc_url( $source_page ); ?>" target="_blank" class="dest-btn" title="<?php echo esc_attr( $source_page ); ?>">&#8594;</a>
-							<?php else : ?>
-								<span class="dest-empty">—</span>
-							<?php endif; ?>
-						</td>
-						<td style="text-align:center;">
-							<?php if ( ! empty( $conv_display ) ) : ?>
-								<span class="cls-badge"><?php echo esc_html( $conv_display ); ?></span>
-							<?php else : ?>
-								<span class="cls-empty">—</span>
-							<?php endif; ?>
-						</td>
-						<td style="color:#888;"><?php echo esc_html( $c[4] ); ?></td>
-						<td><?php echo self::render_risk_badges( $c[12] ?? '' ); ?></td>
-						<td><?php echo self::render_block_ip_cell( $c[1] ); ?></td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-
-			<script>
-			( function () {
-				document.querySelectorAll( '.vinhxd-block-ip-btn' ).forEach( function ( btn ) {
-					btn.addEventListener( 'click', function () {
-						var ip = btn.getAttribute( 'data-ip' );
-						if ( ! confirm( 'Chặn IP ' + ip + ' trên toàn bộ chiến dịch đang chạy của tài khoản Ads đã chọn?' ) ) return;
-
-						btn.disabled = true;
-						btn.textContent = 'Đang chặn...';
-						var resultEl = btn.nextElementSibling;
-
-						var fd = new FormData();
-						fd.append( 'action', 'vinhxd_block_ip' );
-						fd.append( 'nonce', '<?php echo esc_js( wp_create_nonce( 'vinhxd_block_ip' ) ); ?>' );
-						fd.append( 'ip', ip );
-
-						fetch( ajaxurl, { method: 'POST', body: fd, credentials: 'same-origin' } )
-							.then( function ( r ) { return r.json(); } )
-							.then( function ( res ) {
-								if ( res.success ) {
-									btn.outerHTML = '<span class="block-badge-done">🚫 Đã chặn</span>';
-									if ( resultEl ) { resultEl.textContent = res.data.message; resultEl.className = 'block-ip-result is-ok'; }
-								} else {
-									btn.disabled = false;
-									btn.textContent = 'Chặn IP';
-									if ( resultEl ) { resultEl.textContent = res.data; resultEl.className = 'block-ip-result is-err'; }
-									alert( 'Lỗi: ' + res.data );
-								}
-							} )
-							.catch( function () {
-								btn.disabled = false;
-								btn.textContent = 'Chặn IP';
-								alert( 'Lỗi kết nối, thử lại sau.' );
-							} );
-					} );
-				} );
-			} )();
-			</script>
-		</div>
-		<?php
+		Vinhxd_GA4_Log_Admin::render();
 	}
+
+	public static function render_risk_badges_public( $flags ) {
+		return self::render_risk_badges( $flags );
+	}
+
 	/** Render ô "Google Ads": nút Chặn IP, hoặc badge nếu đã chặn trước đó */
-	private static function render_block_ip_cell( $ip ) {
+	public static function render_block_ip_cell( $ip ) {
 		$ip = trim( (string) $ip );
 		if ( ! $ip || ! filter_var( $ip, FILTER_VALIDATE_IP ) ) return '<span class="risk-empty">—</span>';
 

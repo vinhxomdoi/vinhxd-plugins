@@ -23,6 +23,19 @@ class Vinhxd_GA4_Admin_Settings {
 			update_option( Vinhxd_GA4_Internal_Tracking::TRUSTED_PROXIES_OPTION, implode( "\n", $proxy_lines ) );
 			update_option( 'vinhxd_ga4_view_post_types', isset( $_POST['view_post_types'] ) ? array_map( 'sanitize_key', (array) $_POST['view_post_types'] ) : array() );
 
+			// v1.15: Nhật ký chuyển đổi & báo cáo email
+			$retention = (int) ( $_POST['log_retention_days'] ?? 180 );
+			update_option( Vinhxd_GA4_Log_Store::RETENTION_OPTION, in_array( $retention, array( 0, 30, 90, 180, 365, 730 ), true ) ? $retention : 180 );
+			update_option( Vinhxd_GA4_Log_Store::RETENTION_KEEP_OPTION, isset( $_POST['log_keep_conversions'] ) ? '1' : '0' );
+			update_option( Vinhxd_GA4_Digest::OPT_ENABLED, isset( $_POST['digest_enabled'] ) ? '1' : '0' );
+			update_option( Vinhxd_GA4_Digest::OPT_FREQUENCY, ( $_POST['digest_frequency'] ?? 'daily' ) === 'weekly' ? 'weekly' : 'daily' );
+			update_option( Vinhxd_GA4_Digest::OPT_HOUR, max( 0, min( 23, (int) ( $_POST['digest_hour'] ?? 8 ) ) ) );
+			$emails = array_filter( array_map( 'sanitize_email', preg_split( '/[,;\s]+/', (string) wp_unslash( $_POST['digest_recipients'] ?? '' ) ) ), 'is_email' );
+			update_option( Vinhxd_GA4_Digest::OPT_RECIPIENTS, implode( ', ', $emails ) );
+			update_option( 'vinhxd_ga4_send_generate_lead', isset( $_POST['send_generate_lead'] ) ? '1' : '0' );
+			update_option( 'vinhxd_ga4_delete_data_on_uninstall', isset( $_POST['delete_data_on_uninstall'] ) ? '1' : '0' );
+			Vinhxd_GA4_Digest::maybe_schedule();
+
 			delete_transient( 'vinhxd_ga4_token_' . md5( ( json_decode( get_option( 'vinhxd_ga4_service_account_json', '' ), true )['client_email'] ?? '' ) . get_option( 'vinhxd_ga4_property_id', '' ) ) );
 
 			echo '<div class="notice notice-success"><p>Đã lưu cài đặt.</p></div>';
@@ -120,6 +133,14 @@ class Vinhxd_GA4_Admin_Settings {
 					</ol>
 				</details>
 			</div>
+
+			<?php if ( isset( $_GET['digest_test'] ) ) : ?>
+				<?php if ( $_GET['digest_test'] === 'ok' ) : ?>
+					<div class="notice notice-success"><p>Đã gửi email báo cáo thử tới: <strong><?php echo esc_html( implode( ', ', Vinhxd_GA4_Digest::get_recipients() ) ); ?></strong>. Kiểm tra cả hộp thư Spam/Quảng cáo.</p></div>
+				<?php else : ?>
+					<div class="notice notice-error"><p>Gửi email thất bại - hosting có thể đang chặn hàm mail(). Cài plugin SMTP (VD: <strong>WP Mail SMTP</strong> hoặc <strong>FluentSMTP</strong>) và cấu hình với Gmail/Zoho rồi thử lại.</p></div>
+				<?php endif; ?>
+			<?php endif; ?>
 
 			<?php if ( isset( $_GET['synced'] ) ) : ?>
 				<div class="notice notice-success"><p>Đã đồng bộ lượt xem từ GA4 vào cột "Lượt xem" cho các loại nội dung đã chọn. Vào Bài viết / CPT tương ứng để xem.</p></div>
@@ -230,7 +251,99 @@ class Vinhxd_GA4_Admin_Settings {
 					</tr>
 				</table>
 
+				<?php
+				$retention      = Vinhxd_GA4_Log_Store::get_retention_days();
+				$keep_conv      = get_option( Vinhxd_GA4_Log_Store::RETENTION_KEEP_OPTION, '1' ) === '1';
+				$cleanup_last   = get_option( 'vinhxd_ga4_log_cleanup_last', array() );
+				$digest_on      = get_option( Vinhxd_GA4_Digest::OPT_ENABLED, '0' ) === '1';
+				$digest_freq    = get_option( Vinhxd_GA4_Digest::OPT_FREQUENCY, 'daily' );
+				$digest_hour    = (int) get_option( Vinhxd_GA4_Digest::OPT_HOUR, 8 );
+				$digest_to      = get_option( Vinhxd_GA4_Digest::OPT_RECIPIENTS, '' );
+				$delete_on_unin = get_option( 'vinhxd_ga4_delete_data_on_uninstall', '0' ) === '1';
+				?>
+				<h2 class="title">Tương thích VinhXD Ô tô</h2>
+				<table class="form-table">
+					<tr>
+						<th><label>Form báo giá / trả góp / lái thử</label></th>
+						<td>
+							<?php if ( Vinhxd_GA4_Oto_Bridge::active() ) : ?>
+								<p style="margin-top:0;">✅ Đã nhận diện plugin <strong>VinhXD Ô tô <?php echo esc_html( Vinhxd_GA4_Oto_Bridge::version() ); ?></strong>: mỗi khách gửi form được ghi vào Nhật ký chuyển đổi (kèm loại yêu cầu, xe quan tâm, nguồn, từ khóa Ads), trạng thái đồng bộ 2 chiều với <em>Khách hàng</em>.<?php if ( Vinhxd_GA4_Oto_Bridge::is_v4() ) : ?> Bản 4.x đã tự gửi <code>generate_lead</code> lên GA4 / Google Ads; đoạn tự ghi Nhật ký có sẵn trong 4.x được XD Analytics thay bằng bản đầy đủ hơn (không ghi trùng).<?php endif; ?></p>
+							<?php else : ?>
+								<p style="margin-top:0;color:#777;">Chưa thấy plugin VinhXD Ô tô trên web này - phần tương thích sẽ tự bật khi cài.</p>
+							<?php endif; ?>
+							<?php if ( Vinhxd_GA4_Chatbot_Bridge::active() ) : ?>
+								<p>✅ Đã nhận diện <strong>Vĩnh XD AI Chatbot <?php echo esc_html( Vinhxd_GA4_Chatbot_Bridge::version() ); ?></strong>: khách để lại SĐT trong chat được ghi vào Nhật ký (hành động "Chatbot"), đo phễu mở chat → nhắn tin → để SĐT, trạng thái đồng bộ với <em>Chatbot – Khách</em> (và bản chép bên Khách hàng của Ô tô nếu bật).</p>
+							<?php endif; ?>
+							<label><input type="checkbox" name="send_generate_lead" value="1" <?php checked( get_option( 'vinhxd_ga4_send_generate_lead', '1' ) === '1' ); ?> /> Gửi sự kiện <code>generate_lead</code> lên Google Analytics khi khách gửi form VinhXD Ô tô <strong>3.x</strong> thành công (qua gtag.js)</label>
+							<p class="description">Tắt nếu web dùng <strong>Google Tag Manager</strong> và đã tạo thẻ GA4 bắt sự kiện <code>generate_lead</code> từ dataLayer (VinhXD Ô tô có đẩy sẵn) - để không bị đếm 2 lần. Trong GA4, đánh dấu <code>generate_lead</code> là <em>Sự kiện chính (Key event)</em> để dùng làm chuyển đổi cho Google Ads.</p>
+						</td>
+					</tr>
+				</table>
+
+				<h2 class="title">Nhật ký chuyển đổi: lưu trữ dữ liệu</h2>
+				<table class="form-table">
+					<tr>
+						<th><label for="log_retention_days">Thời hạn lưu chi tiết</label></th>
+						<td>
+							<select name="log_retention_days" id="log_retention_days">
+								<?php foreach ( array( 30 => '30 ngày', 90 => '90 ngày', 180 => '180 ngày (khuyên dùng)', 365 => '1 năm', 730 => '2 năm', 0 => 'Không tự xoá' ) as $val => $label ) : ?>
+									<option value="<?php echo (int) $val; ?>" <?php selected( $retention, $val ); ?>><?php echo esc_html( $label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<label style="display:block; margin-top:8px;"><input type="checkbox" name="log_keep_conversions" value="1" <?php checked( $keep_conv ); ?> /> Quá hạn: <strong>giữ lại lead để thống kê</strong> nhưng ẩn danh IP (123.45.67.89 → 123.45.67.0) và xoá mã thiết bị, gclid. Lượt Visit thì xoá hẳn.</label>
+							<p class="description">IP, mã thiết bị, số điện thoại là dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân 2025 - không nên lưu vô thời hạn. Chạy tự động mỗi ngày.<?php if ( ! empty( $cleanup_last['time'] ) ) : ?> Lần dọn gần nhất: <?php echo esc_html( wp_date( 'd/m/Y H:i', $cleanup_last['time'] ) ); ?> (xoá <?php echo (int) $cleanup_last['deleted']; ?>, ẩn danh <?php echo (int) $cleanup_last['anonymized']; ?> dòng).<?php endif; ?></p>
+						</td>
+					</tr>
+				</table>
+
+				<h2 class="title" id="xd-digest">Báo cáo tự động qua email</h2>
+				<table class="form-table">
+					<tr>
+						<th><label>Bật gửi báo cáo</label></th>
+						<td><label><input type="checkbox" name="digest_enabled" value="1" <?php checked( $digest_on ); ?> /> Gửi email tóm tắt: số cuộc gọi/Zalo/form, lead theo nguồn, từ khóa nổi bật, trang ra nhiều lead, IP nghi vấn, số liệu Google Analytics (nếu đã kết nối)</label></td>
+					</tr>
+					<tr>
+						<th><label for="digest_frequency">Tần suất</label></th>
+						<td>
+							<select name="digest_frequency" id="digest_frequency">
+								<option value="daily" <?php selected( $digest_freq, 'daily' ); ?>>Hằng ngày (số liệu hôm qua)</option>
+								<option value="weekly" <?php selected( $digest_freq, 'weekly' ); ?>>Hằng tuần - sáng thứ Hai (7 ngày qua)</option>
+							</select>
+							lúc
+							<select name="digest_hour">
+								<?php for ( $h = 5; $h <= 20; $h++ ) : ?>
+									<option value="<?php echo (int) $h; ?>" <?php selected( $digest_hour, $h ); ?>><?php echo (int) $h; ?>:00</option>
+								<?php endfor; ?>
+							</select>
+							<p class="description">WP-Cron chỉ chạy khi web có người truy cập, nên email có thể đến trễ hơn giờ hẹn một chút. Web ít traffic nên bật cron thật trên hosting (cPanel → Cron Jobs gọi <code><?php echo esc_html( site_url( 'wp-cron.php' ) ); ?></code> mỗi 15 phút).</p>
+						</td>
+					</tr>
+					<tr>
+						<th><label for="digest_recipients">Người nhận</label></th>
+						<td>
+							<input type="text" name="digest_recipients" id="digest_recipients" class="large-text" value="<?php echo esc_attr( $digest_to ); ?>" placeholder="<?php echo esc_attr( get_option( 'admin_email' ) ); ?>" />
+							<p class="description">Nhiều email cách nhau dấu phẩy (VD: chủ đại lý, trưởng phòng kinh doanh). Để trống = gửi về email quản trị.</p>
+						</td>
+					</tr>
+				</table>
+
+				<h2 class="title">Gỡ plugin</h2>
+				<table class="form-table">
+					<tr>
+						<th><label>Xoá dữ liệu khi gỡ</label></th>
+						<td><label><input type="checkbox" name="delete_data_on_uninstall" value="1" <?php checked( $delete_on_unin ); ?> /> Khi <strong>xoá</strong> plugin (không phải tắt), xoá luôn nhật ký chuyển đổi, cài đặt, lượt xem đã đồng bộ</label>
+						<p class="description">Mặc định tắt để không mất dữ liệu khi cài lại plugin.</p></td>
+					</tr>
+				</table>
+
 				<?php submit_button( 'Lưu cài đặt' ); ?>
+			</form>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:-6px 0 24px;">
+				<?php wp_nonce_field( 'vinhxd_ga4_digest_test' ); ?>
+				<input type="hidden" name="action" value="vinhxd_ga4_digest_test" />
+				<?php submit_button( 'Gửi thử email báo cáo ngay', 'secondary', 'submit', false ); ?>
+				<span class="description" style="margin-left:8px;">Gửi tới người nhận đã lưu, theo tần suất đã chọn. Lưu cài đặt trước khi bấm.</span>
 			</form>
 
 			<h2 class="title">Shortcode có sẵn</h2>

@@ -11,7 +11,9 @@
 	var chartInstance = null;
 
 	function renderTotals( totals ) {
-		el( 'vinhxd-ga4-postbox-totals' ).innerHTML =
+		var box = el( 'vinhxd-ga4-postbox-totals' );
+		if ( ! box || ! totals ) return;
+		box.innerHTML =
 			'<span><strong>' + fmt( totals.views ) + '</strong> lượt xem</span>' +
 			'<span><strong>' + fmt( totals.users ) + '</strong> người dùng</span>';
 	}
@@ -69,6 +71,7 @@
 
 	function renderList( containerId, items, renderItem, emptyText ) {
 		var container = el( containerId );
+		if ( ! container ) return;
 		if ( ! items || ! items.length ) {
 			container.innerHTML = '<p style="color:#787c82;">' + emptyText + '</p>';
 			return;
@@ -103,11 +106,33 @@
 		}, 'Chưa có dữ liệu.' );
 	}
 
+	function renderGsc( gsc ) {
+		var totalsBox = el( 'vinhxd-ga4-postbox-gsc-totals' );
+		var qBox      = el( 'vinhxd-ga4-postbox-gsc-queries' );
+		if ( ! totalsBox || ! qBox ) return;
+		if ( ! gsc ) {
+			totalsBox.innerHTML = '<span style="color:#787c82;">Chưa có dữ liệu Search Console.</span>';
+			qBox.innerHTML = '';
+			return;
+		}
+		totalsBox.innerHTML =
+			'<span><strong>' + fmt( gsc.clicks ) + '</strong> click</span>' +
+			'<span><strong>' + fmt( gsc.impressions ) + '</strong> hiển thị</span>' +
+			'<span>CTR: <strong>' + esc( gsc.ctr ) + '%</strong></span>' +
+			'<span>Vị trí TB: <strong>' + esc( gsc.position || '—' ) + '</strong></span>';
+
+		renderList( 'vinhxd-ga4-postbox-gsc-queries', gsc.queries, function ( q ) {
+			return '<li style="display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px solid #f0f0f1; font-size:13px;">'
+				+ '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc( q.query ) + '</span>'
+				+ '<span style="flex-shrink:0; color:#50575e;"><strong>' + fmt( q.clicks ) + '</strong> click · #' + esc( q.position ) + '</span></li>';
+		}, 'Chưa có từ khóa nổi bật trong 28 ngày qua.' );
+	}
+
 	function setLoading() {
-		el( 'vinhxd-ga4-postbox-totals' ).innerHTML = '<span>Đang tải...</span>';
-		el( 'vinhxd-ga4-postbox-linkout' ).innerHTML = '<p style="color:#787c82;">Đang tải...</p>';
-		el( 'vinhxd-ga4-postbox-events' ).innerHTML = '<p style="color:#787c82;">Đang tải...</p>';
-		el( 'vinhxd-ga4-postbox-traffic' ).innerHTML = '<p style="color:#787c82;">Đang tải...</p>';
+		if ( el( 'vinhxd-ga4-postbox-totals' ) ) el( 'vinhxd-ga4-postbox-totals' ).innerHTML = '<span>Đang tải...</span>';
+		if ( el( 'vinhxd-ga4-postbox-linkout' ) ) el( 'vinhxd-ga4-postbox-linkout' ).innerHTML = '<p style="color:#787c82;">Đang tải...</p>';
+		if ( el( 'vinhxd-ga4-postbox-events' ) ) el( 'vinhxd-ga4-postbox-events' ).innerHTML = '<p style="color:#787c82;">Đang tải...</p>';
+		if ( el( 'vinhxd-ga4-postbox-traffic' ) ) el( 'vinhxd-ga4-postbox-traffic' ).innerHTML = '<p style="color:#787c82;">Đang tải...</p>';
 	}
 
 	function loadStats( granularity ) {
@@ -124,18 +149,19 @@
 			.then( function ( r ) { return r.json(); } )
 			.then( function ( res ) {
 				if ( ! res.success ) {
-					el( 'vinhxd-ga4-postbox-totals' ).innerHTML = '<span style="color:#d63638;">' + esc( res.data || 'Lỗi tải dữ liệu.' ) + '</span>';
+					if ( el( 'vinhxd-ga4-postbox-totals' ) ) el( 'vinhxd-ga4-postbox-totals' ).innerHTML = '<span style="color:#d63638;">' + esc( res.data || 'Lỗi tải dữ liệu.' ) + '</span>';
 					return;
 				}
 				var d = res.data;
-				renderTotals( d.totals );
-				renderChart( d.chart );
+				if ( d.totals ) renderTotals( d.totals );
+				if ( d.chart ) renderChart( d.chart );
 				renderLinkout( d.linkout );
 				renderEvents( d.events );
 				renderTraffic( d.traffic_sources );
+				renderGsc( d.gsc );
 			} )
 			.catch( function () {
-				el( 'vinhxd-ga4-postbox-totals' ).innerHTML = '<span style="color:#d63638;">Lỗi tải dữ liệu.</span>';
+				if ( el( 'vinhxd-ga4-postbox-totals' ) ) el( 'vinhxd-ga4-postbox-totals' ).innerHTML = '<span style="color:#d63638;">Lỗi tải dữ liệu.</span>';
 			} );
 	}
 

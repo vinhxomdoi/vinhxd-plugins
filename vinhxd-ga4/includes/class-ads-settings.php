@@ -91,7 +91,8 @@ class Vinhxd_Ads_Settings {
 		$refresh_token = get_option( 'vinhxd_ads_refresh_token', '' );
 		$redirect_uri  = Vinhxd_Ads_Client::get_redirect_uri();
 
-		echo '<div class="wrap"><h1>XD Analytics - Google Ads</h1>';
+		echo '<div class="wrap"><h1>XD Analytics - Google Ads (Cấu hình nâng cao)</h1>';
+		echo '<div class="notice notice-info"><p>💡 <strong>Khuyến nghị (v1.18):</strong> Bạn có thể kết nối Google Ads nhanh 1 bấm mà không cần tự tạo Cloud project tại trang <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-connect' ) ) . '"><strong>XD Analytics → Kết nối Google</strong></a>. Trang này giữ lại cho trường hợp bạn muốn dùng OAuth Client riêng.</p></div>';
 		echo '<p>Kết nối tài khoản Google Ads để có thể chặn IP click tặc ngay từ trang Nhật ký chuyển đổi, không cần mở Google Ads riêng.</p>';
 
 		if ( isset( $_GET['ads_connected'] ) ) {

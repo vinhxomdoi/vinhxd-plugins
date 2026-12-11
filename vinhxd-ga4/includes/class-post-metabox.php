@@ -33,9 +33,9 @@ class Vinhxd_GA4_Post_Metabox {
 		global $post;
 		if ( ! $post || ! in_array( $post->post_type, Vinhxd_GA4_Post_Views::get_post_types(), true ) ) return;
 
-		$property_id = get_option( 'vinhxd_ga4_property_id', '' );
-		$sa_json     = get_option( 'vinhxd_ga4_service_account_json', '' );
-		if ( empty( $property_id ) || empty( $sa_json ) ) return;
+		$ga4_ready = Vinhxd_GA4_Google_Auth::is_ga4_ready();
+		$gsc_ready = class_exists( 'Vinhxd_GA4_GSC_Client' ) && Vinhxd_GA4_GSC_Client::is_configured();
+		if ( ! $ga4_ready && ! $gsc_ready ) return;
 
 		wp_enqueue_script( 'vinhxd-chartjs', VINHXD_GA4_URL . 'assets/js/vendor/chart.umd.js', array(), '4.4.4', true );
 		wp_enqueue_script( 'vinhxd-ga4-post-metabox', VINHXD_GA4_URL . 'assets/js/post-metabox.js', array( 'vinhxd-chartjs' ), VINHXD_GA4_VERSION, true );
@@ -48,15 +48,16 @@ class Vinhxd_GA4_Post_Metabox {
 	}
 
 	public static function render_metabox( $post ) {
-		$property_id = get_option( 'vinhxd_ga4_property_id', '' );
-		$sa_json     = get_option( 'vinhxd_ga4_service_account_json', '' );
+		$ga4_ready = Vinhxd_GA4_Google_Auth::is_ga4_ready();
+		$gsc_ready = class_exists( 'Vinhxd_GA4_GSC_Client' ) && Vinhxd_GA4_GSC_Client::is_configured();
 
-		if ( empty( $property_id ) || empty( $sa_json ) ) {
-			echo '<p>Chưa cấu hình GA4. Vào <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-settings' ) ) . '">XD Analytics &rarr; Cài đặt</a>.</p>';
+		if ( ! $ga4_ready && ! $gsc_ready ) {
+			echo '<p>Chưa kết nối GA4 hoặc Search Console. Vào <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-connect' ) ) . '">XD Analytics &rarr; Kết nối Google</a>.</p>';
 			return;
 		}
 		?>
 		<div id="vinhxd-ga4-postbox">
+			<?php if ( $ga4_ready ) : ?>
 			<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
 				<div id="vinhxd-ga4-postbox-totals" style="display:flex; gap:20px; font-size:13px; color:#646970;">
 					<span>Đang tải...</span>
@@ -86,6 +87,17 @@ class Vinhxd_GA4_Post_Metabox {
 					<div id="vinhxd-ga4-postbox-traffic"><p style="color:#787c82;">Đang tải...</p></div>
 				</div>
 			</div>
+			<?php endif; ?>
+
+			<?php if ( $gsc_ready ) : ?>
+			<div style="margin-top:16px; padding-top:14px; border-top:1px solid #dcdcde;">
+				<h4 style="margin:0 0 8px;">🔍 Google Search Console <span style="font-weight:normal; color:#787c82; font-size:12px;">(28 ngày gần nhất)</span></h4>
+				<div id="vinhxd-ga4-postbox-gsc-totals" style="display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:#3c434a; margin-bottom:10px;">
+					<span>Đang tải...</span>
+				</div>
+				<div id="vinhxd-ga4-postbox-gsc-queries"><p style="color:#787c82;">Đang tải từ khóa...</p></div>
+			</div>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -111,21 +123,33 @@ class Vinhxd_GA4_Post_Metabox {
 
 		$granularity = ( isset( $_POST['granularity'] ) && $_POST['granularity'] === 'month' ) ? 'month' : 'day';
 
-		$property_id = get_option( 'vinhxd_ga4_property_id', '' );
-		$sa_json     = get_option( 'vinhxd_ga4_service_account_json', '' );
-		if ( empty( $property_id ) || empty( $sa_json ) ) {
-			wp_send_json_error( 'GA4 chưa được cấu hình.' );
+		$ga4_ready = Vinhxd_GA4_Google_Auth::is_ga4_ready();
+		$gsc_ready = class_exists( 'Vinhxd_GA4_GSC_Client' ) && Vinhxd_GA4_GSC_Client::is_configured();
+		if ( ! $ga4_ready && ! $gsc_ready ) {
+			wp_send_json_error( 'Chưa kết nối GA4 hoặc Search Console.' );
 		}
 
 		$paths = self::path_variants( $post_id );
 
-		$cache_key = 'vinhxd_ga4_postbox_' . md5( $post_id . $granularity . implode( ',', $paths ) );
+		$cache_key = 'vinhxd_ga4_postbox_v2_' . md5( $post_id . $granularity . implode( ',', $paths ) . (int) $ga4_ready . (int) $gsc_ready );
 		$cached = get_transient( $cache_key );
 		if ( false !== $cached ) {
 			wp_send_json_success( $cached );
 		}
 
-		$client = new Vinhxd_GA4_Client( $sa_json, $property_id );
+		$result = array(
+			'totals'          => null,
+			'chart'           => null,
+			'linkout'         => array(),
+			'events'          => array(),
+			'traffic_sources' => array(),
+			'gsc'             => null,
+		);
+
+		$has_error = false;
+
+		if ( $ga4_ready ) {
+			$client = Vinhxd_GA4_Client::from_settings();
 		$path_filter = array( 'filter' => array( 'fieldName' => 'pagePath', 'inListFilter' => array( 'values' => $paths ) ) );
 
 		// 1) Tổng lượt xem + người dùng (toàn thời gian) của riêng bài này
@@ -200,61 +224,75 @@ class Vinhxd_GA4_Post_Metabox {
 
 		// Lỗi API (token, quota, mạng...) thì báo lỗi và KHÔNG cache - tránh hiện số 0 sai suốt 6 tiếng
 		if ( is_wp_error( $totals_report ) ) {
-			wp_send_json_error( 'Lỗi GA4: ' . $totals_report->get_error_message() );
-		}
+			$has_error = true;
+			if ( ! $gsc_ready ) {
+				wp_send_json_error( 'Lỗi GA4: ' . $totals_report->get_error_message() );
+			}
+		} else {
+			// ----- Gộp kết quả GA4 -----
+			$result['totals'] = array( 'views' => 0, 'users' => 0 );
+			if ( ! empty( $totals_report['rows'][0]['metricValues'] ) ) {
+				$mv = $totals_report['rows'][0]['metricValues'];
+				$result['totals'] = array( 'views' => (int) $mv[0]['value'], 'users' => (int) $mv[1]['value'] );
+			}
 
-		// ----- Gộp kết quả -----
-		$result = array();
-
-		$result['totals'] = array( 'views' => 0, 'users' => 0 );
-		if ( ! is_wp_error( $totals_report ) && ! empty( $totals_report['rows'][0]['metricValues'] ) ) {
-			$mv = $totals_report['rows'][0]['metricValues'];
-			$result['totals'] = array( 'views' => (int) $mv[0]['value'], 'users' => (int) $mv[1]['value'] );
-		}
-
-		$chart_labels = array(); $chart_views = array(); $chart_users = array();
-		if ( ! is_wp_error( $chart_report ) && ! empty( $chart_report['rows'] ) ) {
-			foreach ( $chart_report['rows'] as $row ) {
-				$raw = $row['dimensionValues'][0]['value'];
-				if ( $granularity === 'month' ) {
-					$dt = DateTime::createFromFormat( 'Ym', $raw );
-					$label = $dt ? $dt->format( 'm/Y' ) : $raw;
-				} else {
-					$dt = DateTime::createFromFormat( 'Ymd', $raw );
-					$label = $dt ? $dt->format( 'd/m' ) : $raw;
+			$chart_labels = array(); $chart_views = array(); $chart_users = array();
+			if ( ! is_wp_error( $chart_report ) && ! empty( $chart_report['rows'] ) ) {
+				foreach ( $chart_report['rows'] as $row ) {
+					$raw = $row['dimensionValues'][0]['value'];
+					if ( $granularity === 'month' ) {
+						$dt = DateTime::createFromFormat( 'Ym', $raw );
+						$label = $dt ? $dt->format( 'm/Y' ) : $raw;
+					} else {
+						$dt = DateTime::createFromFormat( 'Ymd', $raw );
+						$label = $dt ? $dt->format( 'd/m' ) : $raw;
+					}
+					$chart_labels[] = $label;
+					$chart_views[]  = (int) $row['metricValues'][0]['value'];
+					$chart_users[]  = (int) $row['metricValues'][1]['value'];
 				}
-				$chart_labels[] = $label;
-				$chart_views[]  = (int) $row['metricValues'][0]['value'];
-				$chart_users[]  = (int) $row['metricValues'][1]['value'];
+			}
+			$result['chart'] = array( 'labels' => $chart_labels, 'views' => $chart_views, 'users' => $chart_users );
+
+			$linkout_data = array();
+			if ( ! is_wp_error( $linkout_report ) && ! empty( $linkout_report['rows'] ) ) {
+				foreach ( $linkout_report['rows'] as $row ) {
+					$linkout_data[] = array(
+						'domain' => $row['dimensionValues'][0]['value'],
+						'url'    => $row['dimensionValues'][1]['value'],
+						'count'  => (int) $row['metricValues'][0]['value'],
+					);
+				}
+			}
+			$result['linkout'] = $linkout_data;
+			$result['events']  = $events_data;
+
+			$traffic_data = array();
+			if ( ! is_wp_error( $traffic_report ) && ! empty( $traffic_report['rows'] ) ) {
+				foreach ( $traffic_report['rows'] as $row ) {
+					$traffic_data[] = array(
+						'source'   => $row['dimensionValues'][0]['value'],
+						'sessions' => (int) $row['metricValues'][0]['value'],
+					);
+				}
+			}
+			$result['traffic_sources'] = $traffic_data;
+		}
+		}
+
+		// 6) Search Console 28 ngày + top 5 từ khóa (v1.18)
+		if ( $gsc_ready ) {
+			$gsc_data = Vinhxd_GA4_GSC_Client::post_stats_28d( get_permalink( $post_id ) );
+			if ( is_wp_error( $gsc_data ) ) {
+				$has_error = true;
+			} else {
+				$result['gsc'] = $gsc_data;
 			}
 		}
-		$result['chart'] = array( 'labels' => $chart_labels, 'views' => $chart_views, 'users' => $chart_users );
 
-		$linkout_data = array();
-		if ( ! is_wp_error( $linkout_report ) && ! empty( $linkout_report['rows'] ) ) {
-			foreach ( $linkout_report['rows'] as $row ) {
-				$linkout_data[] = array(
-					'domain' => $row['dimensionValues'][0]['value'],
-					'url'    => $row['dimensionValues'][1]['value'],
-					'count'  => (int) $row['metricValues'][0]['value'],
-				);
-			}
+		if ( ! $has_error ) {
+			set_transient( $cache_key, $result, 6 * HOUR_IN_SECONDS );
 		}
-		$result['linkout'] = $linkout_data;
-		$result['events']  = $events_data;
-
-		$traffic_data = array();
-		if ( ! is_wp_error( $traffic_report ) && ! empty( $traffic_report['rows'] ) ) {
-			foreach ( $traffic_report['rows'] as $row ) {
-				$traffic_data[] = array(
-					'source'   => $row['dimensionValues'][0]['value'],
-					'sessions' => (int) $row['metricValues'][0]['value'],
-				);
-			}
-		}
-		$result['traffic_sources'] = $traffic_data;
-
-		set_transient( $cache_key, $result, 6 * HOUR_IN_SECONDS );
 
 		wp_send_json_success( $result );
 	}

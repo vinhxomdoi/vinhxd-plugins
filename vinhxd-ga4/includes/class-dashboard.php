@@ -168,14 +168,13 @@ class Vinhxd_GA4_Dashboard {
 
 	public static function render_widget() {
 		$property_id = get_option( 'vinhxd_ga4_property_id', '' );
-		$sa_json     = get_option( 'vinhxd_ga4_service_account_json', '' );
 
-		if ( empty( $property_id ) || empty( $sa_json ) ) {
-			echo '<p>Chưa cấu hình GA4. <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-settings' ) ) . '">Vào Cài đặt</a>.</p>';
+		if ( ! Vinhxd_GA4_Google_Auth::is_ga4_ready() ) {
+			echo '<p>Chưa kết nối GA4. <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-connect' ) ) . '">Kết nối Google</a>.</p>';
 			return;
 		}
 
-		$client = new Vinhxd_GA4_Client( $sa_json, $property_id );
+		$client = Vinhxd_GA4_Client::from_settings();
 		$report = self::fetch_chart_report( $client, $property_id, '30daysAgo', 'today', '30days' );
 
 		if ( is_wp_error( $report ) ) {
@@ -212,17 +211,16 @@ class Vinhxd_GA4_Dashboard {
 		if ( ! current_user_can( 'manage_options' ) ) return;
 
 		$property_id = get_option( 'vinhxd_ga4_property_id', '' );
-		$sa_json     = get_option( 'vinhxd_ga4_service_account_json', '' );
 
 		echo '<div class="wrap">';
 
-		if ( empty( $property_id ) || empty( $sa_json ) ) {
+		if ( ! Vinhxd_GA4_Google_Auth::is_ga4_ready() ) {
 			echo '<h1>XD Analytics - Tổng quan</h1>';
-			echo '<div class="notice notice-warning"><p>Chưa cấu hình Property ID / Service Account JSON. Vào <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-settings' ) ) . '">Cài đặt</a> để kết nối GA4.</p></div></div>';
+			echo '<div class="notice notice-warning"><p>Chưa kết nối Google Analytics. Vào <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-connect' ) ) . '"><strong>Kết nối Google</strong></a> (1 bấm) hoặc <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-settings' ) ) . '">Cài đặt nâng cao</a>.</p></div></div>';
 			return;
 		}
 
-		$client = new Vinhxd_GA4_Client( $sa_json, $property_id );
+		$client = Vinhxd_GA4_Client::from_settings();
 
 		$chart_range_key = isset( $_GET['chart_range'] ) ? sanitize_text_field( $_GET['chart_range'] ) : '30days';
 		list( $chart_start, $chart_end, $chart_label ) = self::get_chart_range( $chart_range_key );
@@ -506,16 +504,15 @@ class Vinhxd_GA4_Dashboard {
 		if ( ! current_user_can( 'manage_options' ) ) return;
 
 		$property_id = get_option( 'vinhxd_ga4_property_id', '' );
-		$sa_json     = get_option( 'vinhxd_ga4_service_account_json', '' );
 
 		echo '<div class="wrap"><h1>XD Analytics - Data theo ngày</h1>';
 
-		if ( empty( $property_id ) || empty( $sa_json ) ) {
-			echo '<div class="notice notice-warning"><p>Chưa cấu hình Property ID / Service Account JSON. Vào <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-settings' ) ) . '">Cài đặt</a> để kết nối GA4.</p></div></div>';
+		if ( ! Vinhxd_GA4_Google_Auth::is_ga4_ready() ) {
+			echo '<div class="notice notice-warning"><p>Chưa kết nối Google Analytics. Vào <a href="' . esc_url( admin_url( 'admin.php?page=vinhxd-ga4-connect' ) ) . '"><strong>Kết nối Google</strong></a> để kết nối GA4.</p></div></div>';
 			return;
 		}
 
-		$client = new Vinhxd_GA4_Client( $sa_json, $property_id );
+		$client = Vinhxd_GA4_Client::from_settings();
 
 		$range_key = isset( $_GET['range'] ) ? sanitize_text_field( $_GET['range'] ) : 'yesterday';
 		list( $start_date, $end_date, $range_label ) = self::get_date_range( $range_key );
