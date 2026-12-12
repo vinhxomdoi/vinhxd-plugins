@@ -1,0 +1,15 @@
+{
+  "slug": "toyota-clean",
+  "name": "Toyota Clean",
+  "version": "1.0.0",
+  "requires": "4.0.0",
+  "author": "Vĩnh XD",
+  "provides": ["single"],
+  "desc": "Hero nền sáng tinh gọn (Clean Glass Split): chuyển tab Ảnh màu xe & Ảnh thực tế, bảng cấu hình header charcoal + giá đỏ nổi bật, tối ưu chuyển đổi cho đại lý Toyota.",
+  "fits": "Toyota và đại lý ô tô phong cách showroom sáng hiện đại",
+  "parts": {
+    "single": {
+      "desc": "Hero 2 cột nền sáng #f5f6f8, chuyển nhanh Ảnh màu xe / Ảnh thực tế, hộp ưu đãi viền đỏ, khung báo giá header charcoal dính phải kèm CTA Báo giá / Gọi / Zalo."
+    }
+  }
+}
