@@ -1,7 +1,7 @@
 {
   "slug": "toyota-clean",
   "name": "Toyota Clean",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "requires": "4.0.0",
   "author": "Vĩnh XD",
   "provides": ["single"],
