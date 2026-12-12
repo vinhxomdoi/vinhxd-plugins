@@ -79,7 +79,7 @@ while ( have_posts() ) :
 						<?php endif; ?>
 
 						<div class="tc-stage" data-tc-stage="color">
-							<?php if ( $img ) : ?><img src="<?php echo esc_url( $img ); ?>" alt="<?php echo esc_attr( $title ); ?>" class="vxq-main-img vxo-hero__img" fetchpriority="high" decoding="async"><?php endif; ?>
+							<?php if ( $img ) : ?><img src="<?php echo esc_url( $img ); ?>" alt="<?php echo esc_attr( $title ); ?>" class="tc-main-img vxo-hero__img" fetchpriority="high" decoding="async"><?php endif; ?>
 							<?php if ( $seg !== '' ) : ?><span class="tc-stage-badge"><?php echo esc_html( $seg ); ?></span><?php endif; ?>
 						</div>
 
