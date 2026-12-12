@@ -425,6 +425,7 @@ body.vxq-lock{overflow:hidden}
 
 /* =========================================================
    TOYOTA CLEAN (vxo-skins/toyota-clean) — Clean Glass Split
+   High-specificity selectors so skin overrides Landmark & theme resets
    ========================================================= */
 .vxo-skin-toyota-clean {
   --tc-red: #d90018;
@@ -434,17 +435,37 @@ body.vxq-lock{overflow:hidden}
   --tc-muted: #5b6370;
   --tc-line: #dfe3e8;
   --tc-bg: #f5f6f8;
+  --vxq-blue: #d90018;
+  --vxq-blue-600: #b50014;
+  --vxq-blue-50: #fff4f5;
+  --vxq-top: 60px;
 }
 .vxo-skin-toyota-clean [hidden] { display: none !important; }
 
-.tc-hero {
+/* Toyota Red accent for Loan Calculator ("Góp tháng đầu") & Quote Sidebar */
+.vxo-skin-toyota-clean .vxq-pay .main {
+  background: linear-gradient(135deg, #d90018 0%, #a50012 100%) !important;
+  color: #fff !important;
+}
+.vxo-skin-toyota-clean .vxq-pay .main small {
+  color: #ffd9dd !important;
+}
+.vxo-skin-toyota-clean .vxq-q-side {
+  background: linear-gradient(145deg, #d90018 0%, #8f0010 100%) !important;
+  color: #fff !important;
+}
+.vxo-skin-toyota-clean .vxq-q-side .vxq-kicker.light {
+  color: #ffd9dd !important;
+}
+
+.vxo-skin-toyota-clean .tc-hero {
   background: var(--tc-bg);
   padding: 20px 0 42px;
   border-bottom: 1px solid var(--tc-line);
 }
-.tc-crumb { margin: 0 0 14px !important; padding: 0 !important; }
+.vxo-skin-toyota-clean .tc-crumb { margin: 0 0 14px !important; padding: 0 !important; }
 
-.tc-tophead {
+.vxo-skin-toyota-clean .tc-tophead {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -454,7 +475,7 @@ body.vxq-lock{overflow:hidden}
   padding-bottom: 16px;
   border-bottom: 1px solid var(--tc-line);
 }
-.tc-kicker {
+.vxo-skin-toyota-clean .tc-kicker {
   display: inline-block;
   font-size: 11px;
   font-weight: 800;
@@ -462,7 +483,7 @@ body.vxq-lock{overflow:hidden}
   color: var(--tc-red-text);
   text-transform: uppercase;
 }
-.tc-title {
+.vxo-skin-toyota-clean .tc-title {
   margin: 4px 0 0;
   font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
   font-size: clamp(36px, 4vw, 50px);
@@ -471,17 +492,17 @@ body.vxq-lock{overflow:hidden}
   color: var(--tc-ink);
   text-transform: uppercase;
 }
-.tc-tag {
+.vxo-skin-toyota-clean .tc-tag {
   margin: 6px 0 0;
   font-size: 14px;
   color: var(--tc-muted);
 }
-.tc-quick-links {
+.vxo-skin-toyota-clean .tc-quick-links {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
-.tc-pill-link {
+.vxo-skin-toyota-clean a.tc-pill-link {
   background: #fff;
   border: 1px solid #d5dae1;
   border-radius: 4px;
@@ -492,12 +513,12 @@ body.vxq-lock{overflow:hidden}
   text-decoration: none;
   transition: .15s;
 }
-.tc-pill-link:hover {
+.vxo-skin-toyota-clean a.tc-pill-link:hover {
   border-color: var(--tc-red);
   color: var(--tc-red-text);
 }
 
-.tc-grid {
+.vxo-skin-toyota-clean .tc-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.98fr);
   gap: 26px;
@@ -505,19 +526,22 @@ body.vxq-lock{overflow:hidden}
 }
 
 /* Left Media Card */
-.tc-media-card {
+.vxo-skin-toyota-clean .tc-media-card {
   background: #fff;
   border: 1px solid var(--tc-line);
-  border-radius: 4px;
+  border-radius: 6px;
   padding: 18px 20px 20px;
   box-shadow: 0 4px 14px rgba(14, 17, 22, .04);
 }
-.tc-mode-tabs {
+.vxo-skin-toyota-clean .tc-mode-tabs {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
 }
-.tc-mode-btn {
+.vxo-skin-toyota-clean button.tc-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--tc-line);
   background: #f6f7f9;
   color: #4b525e;
@@ -525,39 +549,63 @@ body.vxq-lock{overflow:hidden}
   border-radius: 4px;
   font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   transition: .15s;
 }
-.tc-mode-btn.is-active {
+.vxo-skin-toyota-clean button.tc-mode-btn:hover {
+  border-color: #b7bfc9;
+  background: #eef1f5;
+  color: var(--tc-ink);
+}
+.vxo-skin-toyota-clean button.tc-mode-btn.is-active,
+.vxo-skin-toyota-clean button.tc-mode-btn.is-active:hover {
   background: var(--tc-ink);
   border-color: var(--tc-ink);
   color: #fff;
 }
-.tc-stage {
-  min-height: 315px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(180deg, #fafbfc 0%, #f1f3f6 100%);
-  border-radius: 4px;
-  padding: 16px;
+
+/* Car Color Stage — full cutout contained cleanly with breathing room, never cropped */
+.vxo-skin-toyota-clean .tc-stage {
+  height: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 72%, #ffffff 0%, #f4f6f9 62%, #eaedf2 100%);
+  border: 1px solid #eef0f3;
+  border-radius: 6px;
+  padding: 20px 28px;
   position: relative;
   overflow: hidden;
+  box-sizing: border-box;
 }
-.tc-stage img {
-  max-height: 295px;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
+.vxo-skin-toyota-clean .tc-stage img.tc-main-img,
+.vxo-skin-toyota-clean .tc-stage img.vxo-hero__img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 286px !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 12px 18px rgba(15, 23, 42, .12));
 }
-.tc-stage.is-photo { padding: 0; background: #111; }
-.tc-stage.is-photo img {
-  width: 100%;
+.vxo-skin-toyota-clean .tc-stage.is-photo {
+  padding: 0;
+  background: #111;
+  border-color: #111;
   height: 345px;
-  max-height: 345px;
-  object-fit: cover;
-  border-radius: 4px;
 }
-.tc-stage-badge {
+.vxo-skin-toyota-clean .tc-stage.is-photo img.tc-photo-main {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 345px !important;
+  object-fit: cover !important;
+  border-radius: 6px;
+  filter: none;
+}
+.vxo-skin-toyota-clean .tc-stage-badge {
   position: absolute;
   top: 12px;
   left: 12px;
@@ -569,74 +617,84 @@ body.vxq-lock{overflow:hidden}
   font-weight: 700;
   letter-spacing: .04em;
   text-transform: uppercase;
+  z-index: 2;
 }
 
-.tc-color-chips {
+.vxo-skin-toyota-clean .tc-color-chips {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 14px;
 }
-.tc-color-chip {
+.vxo-skin-toyota-clean button.tc-color-chip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 11px;
+  padding: 6px 12px;
   border: 1.5px solid var(--tc-line);
   border-radius: 4px;
   background: #fff;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.2;
   color: var(--tc-ink);
   cursor: pointer;
   transition: .15s;
 }
-.tc-color-chip:hover { border-color: #b7bfc9; }
-.tc-color-chip i {
+.vxo-skin-toyota-clean button.tc-color-chip:hover {
+  border-color: #b7bfc9;
+  background: #fafbfc;
+  color: var(--tc-ink);
+}
+.vxo-skin-toyota-clean button.tc-color-chip i {
   width: 16px;
   height: 16px;
+  min-width: 16px;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, .2);
   display: inline-block;
-  flex: none;
+  flex: 0 0 16px;
 }
-.tc-color-chip.is-on {
+.vxo-skin-toyota-clean button.tc-color-chip.is-on,
+.vxo-skin-toyota-clean button.tc-color-chip.is-on:hover {
   border-color: var(--tc-red);
   background: #fff4f5;
   color: var(--tc-red-text);
 }
 
-.tc-gal-thumbs {
+.vxo-skin-toyota-clean .tc-gal-thumbs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
   margin-top: 12px;
 }
-.tc-gal-btn {
+.vxo-skin-toyota-clean button.tc-gal-btn {
   padding: 0;
   border: 2px solid transparent;
   border-radius: 4px;
   overflow: hidden;
   background: none;
   cursor: pointer;
+  display: block;
+  width: 100%;
 }
-.tc-gal-btn.is-active { border-color: var(--tc-red); }
-.tc-gal-btn img {
+.vxo-skin-toyota-clean button.tc-gal-btn.is-active { border-color: var(--tc-red); }
+.vxo-skin-toyota-clean button.tc-gal-btn img {
   width: 100%;
   height: 66px;
   object-fit: cover;
   display: block;
 }
 
-.tc-promo-box {
+.vxo-skin-toyota-clean .tc-promo-box {
   margin-top: 16px;
   background: #fff;
   border: 1px solid var(--tc-line);
   border-left: 4px solid var(--tc-red);
-  border-radius: 4px;
+  border-radius: 6px;
   padding: 16px 18px;
 }
-.tc-promo-h {
+.vxo-skin-toyota-clean .tc-promo-h {
   margin: 0 0 8px;
   display: flex;
   align-items: center;
@@ -646,26 +704,26 @@ body.vxq-lock{overflow:hidden}
   color: var(--tc-red-text);
   text-transform: uppercase;
 }
-.tc-promo-b {
+.vxo-skin-toyota-clean .tc-promo-b {
   font-size: 13.5px;
   line-height: 1.65;
   color: #2d333d;
 }
-.tc-promo-b ul { margin: 0; padding-left: 18px; }
-.tc-promo-b p { margin: 0 0 6px; }
-.tc-promo-b p:last-child { margin-bottom: 0; }
+.vxo-skin-toyota-clean .tc-promo-b ul { margin: 0; padding-left: 18px; }
+.vxo-skin-toyota-clean .tc-promo-b p { margin: 0 0 6px; }
+.vxo-skin-toyota-clean .tc-promo-b p:last-child { margin-bottom: 0; }
 
 /* Right Config Card */
-.tc-buy {
+.vxo-skin-toyota-clean .tc-buy {
   background: #fff;
   border: 1px solid var(--tc-line);
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(14, 17, 22, .07);
   position: sticky;
-  top: 94px;
+  top: 76px;
 }
-.tc-buy-head {
+.vxo-skin-toyota-clean .tc-buy-head {
   background: var(--tc-ink);
   color: #fff;
   padding: 18px 20px;
@@ -674,14 +732,14 @@ body.vxq-lock{overflow:hidden}
   align-items: center;
   gap: 12px;
 }
-.tc-buy-head small {
+.vxo-skin-toyota-clean .tc-buy-head small {
   display: block;
   font-size: 11px;
   color: #b5bcc8;
   text-transform: uppercase;
   letter-spacing: .06em;
 }
-.tc-buy-head strong {
+.vxo-skin-toyota-clean .tc-buy-head strong {
   display: block;
   font-size: 25px;
   font-weight: 800;
@@ -689,61 +747,84 @@ body.vxq-lock{overflow:hidden}
   margin-top: 2px;
   line-height: 1.15;
 }
-.tc-buy-gop { text-align: right; }
-.tc-buy-gop b {
+.vxo-skin-toyota-clean .tc-buy-gop { text-align: right; }
+.vxo-skin-toyota-clean .tc-buy-gop b {
   display: block;
   color: #fff;
   font-size: 14px;
   margin-top: 2px;
 }
-.tc-buy-body { padding: 18px 20px 20px; }
+.vxo-skin-toyota-clean .tc-buy-body { padding: 18px 20px 20px; }
 
-.tc-vers { display: grid; gap: 8px; }
-.tc-ver {
+.vxo-skin-toyota-clean .tc-vers {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.vxo-skin-toyota-clean button.tc-ver {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 11px 13px;
   border: 1.5px solid var(--tc-line);
-  border-radius: 4px;
+  border-radius: 5px;
   background: #fff;
   width: 100%;
   text-align: left;
   cursor: pointer;
   transition: .15s;
 }
-.tc-ver:hover { border-color: var(--tc-red); background: #fff9fa; }
-.tc-ver.is-on { border-color: var(--tc-red); background: #fff5f6; }
-.tc-ver-l {
-  display: flex;
+.vxo-skin-toyota-clean button.tc-ver:hover {
+  border-color: var(--tc-red);
+  background: #fff9fa;
+  color: var(--tc-ink);
+}
+.vxo-skin-toyota-clean button.tc-ver.is-on,
+.vxo-skin-toyota-clean button.tc-ver.is-on:hover {
+  border-color: var(--tc-red);
+  background: #fff5f6;
+  color: var(--tc-ink);
+}
+.vxo-skin-toyota-clean button.tc-ver .tc-ver-l {
+  display: inline-flex;
   align-items: center;
   gap: 9px;
   font-size: 13.5px;
   color: var(--tc-ink);
+  flex: 1 1 auto;
+  min-width: 0;
 }
-.tc-ver-l b { font-weight: 700; }
-.tc-dot {
-  width: 16px;
-  height: 16px;
+.vxo-skin-toyota-clean button.tc-ver .tc-ver-l b {
+  font-weight: 700;
+  color: var(--tc-ink);
+  white-space: normal;
+}
+.vxo-skin-toyota-clean button.tc-ver .tc-dot {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  flex: 0 0 16px !important;
   border-radius: 50%;
   border: 2px solid #9aa2b1;
-  flex: none;
   display: inline-block;
+  box-sizing: border-box;
 }
-.tc-ver.is-on .tc-dot {
+.vxo-skin-toyota-clean button.tc-ver.is-on .tc-dot {
   border-color: var(--tc-red);
   background: radial-gradient(var(--tc-red) 45%, #fff 50%);
 }
-.tc-ver em {
+.vxo-skin-toyota-clean button.tc-ver em {
   font-style: normal;
   font-size: 13.5px;
   font-weight: 800;
   color: var(--tc-red-text);
   white-space: nowrap;
+  flex: 0 0 auto;
 }
 
-.tc-summary {
+.vxo-skin-toyota-clean .tc-summary {
   border-top: 1px dashed #d5dae1;
   border-bottom: 1px dashed #d5dae1;
   padding: 12px 0;
@@ -752,17 +833,17 @@ body.vxq-lock{overflow:hidden}
   display: grid;
   gap: 6px;
 }
-.tc-sum-row {
+.vxo-skin-toyota-clean .tc-sum-row {
   display: flex;
   justify-content: space-between;
   gap: 10px;
   color: #525965;
 }
-.tc-sum-row strong { color: var(--tc-ink); text-align: right; }
-.tc-sum-row .tc-save { color: #059669; }
+.vxo-skin-toyota-clean .tc-sum-row strong { color: var(--tc-ink); text-align: right; }
+.vxo-skin-toyota-clean .tc-sum-row .tc-save { color: #059669; }
 
-.tc-ctas { display: grid; gap: 9px; }
-.tc-btn-red {
+.vxo-skin-toyota-clean .tc-ctas { display: grid; gap: 9px; }
+.vxo-skin-toyota-clean button.tc-btn-red {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -772,26 +853,32 @@ body.vxq-lock{overflow:hidden}
   background: var(--tc-red);
   color: #fff;
   border: 0;
-  border-radius: 4px;
+  border-radius: 5px;
   font-size: 13px;
   font-weight: 800;
+  letter-spacing: .02em;
   padding: 10px 14px;
   cursor: pointer;
   transition: .15s;
 }
-.tc-btn-red:hover { background: var(--tc-red-dark); color: #fff; }
-.tc-cta-pair {
+.vxo-skin-toyota-clean button.tc-btn-red:hover,
+.vxo-skin-toyota-clean button.tc-btn-red:focus {
+  background: var(--tc-red-dark);
+  color: #fff;
+}
+.vxo-skin-toyota-clean .tc-cta-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 9px;
 }
-.tc-btn-charcoal, .tc-btn-zalo {
+.vxo-skin-toyota-clean .tc-btn-charcoal,
+.vxo-skin-toyota-clean .tc-btn-zalo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   min-height: 44px;
-  border-radius: 4px;
+  border-radius: 5px;
   border: 0;
   font-size: 12.5px;
   font-weight: 800;
@@ -800,18 +887,28 @@ body.vxq-lock{overflow:hidden}
   padding: 8px 10px;
   transition: .15s;
 }
-.tc-btn-charcoal { background: var(--tc-ink); color: #fff !important; }
-.tc-btn-charcoal:hover { background: #2c313c; }
-.tc-btn-zalo { background: #0068ff; color: #fff !important; }
-.tc-btn-zalo:hover { background: #0054cc; }
+.vxo-skin-toyota-clean .tc-btn-charcoal,
+.vxo-skin-toyota-clean .tc-btn-charcoal:hover {
+  background: var(--tc-ink);
+  color: #fff !important;
+}
+.vxo-skin-toyota-clean .tc-btn-charcoal:hover { background: #2c313c; }
+.vxo-skin-toyota-clean .tc-btn-zalo,
+.vxo-skin-toyota-clean .tc-btn-zalo:hover {
+  background: #0068ff;
+  color: #fff !important;
+}
+.vxo-skin-toyota-clean .tc-btn-zalo:hover { background: #0054cc; }
 
 @media (max-width: 960px) {
-  .tc-grid { grid-template-columns: 1fr; gap: 20px; }
-  .tc-buy { position: static; }
+  .vxo-skin-toyota-clean .tc-grid { grid-template-columns: 1fr; gap: 20px; }
+  .vxo-skin-toyota-clean .tc-buy { position: static; }
 }
 @media (max-width: 560px) {
-  .tc-stage { min-height: 230px; }
-  .tc-stage.is-photo img { height: 240px; }
-  .tc-cta-pair { grid-template-columns: 1fr; }
-  .tc-gal-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vxo-skin-toyota-clean .tc-stage { height: 240px; padding: 14px 16px; }
+  .vxo-skin-toyota-clean .tc-stage img.tc-main-img,
+  .vxo-skin-toyota-clean .tc-stage img.vxo-hero__img { max-height: 210px !important; }
+  .vxo-skin-toyota-clean .tc-stage.is-photo { height: 240px; }
+  .vxo-skin-toyota-clean .tc-cta-pair { grid-template-columns: 1fr; }
+  .vxo-skin-toyota-clean .tc-gal-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
