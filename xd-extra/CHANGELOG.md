@@ -1,5 +1,9 @@
 # XD Extra – Changelog
 
+## 3.4.2
+**Sửa lỗi**
+- Tương thích **WordPress 7.2+**: bật lại `wp_kses_force_legacy_parser` (`__return_true`, priority 99) để khắc phục lỗi JetEngine WYSIWYG và các plugin cũ không `wp_unslash()` làm hỏng thẻ `<img>` / thuộc tính HTML (`&quot;`, mất `https:`) khi lưu bài.
+
 ## 3.4.1
 **Mới**
 - Cho phép tick ẩn luôn menu **XD Hide** (`xd-hide`) trong danh sách *2. Ẩn Menu Admin* (sau khi ẩn vẫn truy cập trực tiếp bằng URL `wp-admin/admin.php?page=xd-hide`).
