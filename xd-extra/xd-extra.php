@@ -3,7 +3,7 @@
  * Plugin Name: XD Extra
  * Plugin URI: https://vinhxd.com/plugin
  * Description: Bộ công cụ bổ sung cho website được thiết kế bởi Vĩnh XD.
- * Version: 3.4.1
+ * Version: 3.4.2
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Vĩnh XD
@@ -13,7 +13,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'XD_VERSION',    '3.4.1' );
+define( 'XD_VERSION',    '3.4.2' );
 define( 'XD_PLUGIN_FILE', __FILE__ );
 define( 'XD_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'XD_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -21,6 +21,14 @@ define( 'XD_ASSETS_URL', XD_PLUGIN_URL . 'assets/' );
 define( 'XD_ASSETS_DIR', XD_PLUGIN_DIR . 'assets/' );
 define( 'XD_TEMPLATES',  XD_PLUGIN_DIR . 'templates/' );
 define( 'XD_INCLUDES',   XD_PLUGIN_DIR . 'includes/' );
+
+/**
+ * Tương thích WordPress 7.2+: bật lại legacy parser cho wp_kses() để tránh lỗi
+ * JetEngine WYSIWYG (và các plugin cũ không wp_unslash trước khi gọi wp_kses_post)
+ * làm hỏng thẻ <img> / thuộc tính HTML (&quot;, mất https:) khi lưu bài.
+ */
+add_filter( 'wp_kses_force_legacy_parser', '__return_true', 99 );
+
 
 foreach ( [
 	'helpers',          // Hàm dùng chung: thông tin, link Zalo/điện thoại, icon SVG, nạp CSS theo shortcode
