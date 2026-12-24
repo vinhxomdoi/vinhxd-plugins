@@ -1,19 +1,20 @@
 <?php
 /**
- * Archive / Blog / Search — layout tối giản
- * - Bài đầu (chỉ trang 1) nổi bật: ảnh trái, chữ phải
- * - Còn lại: lưới card không viền, phân tách bằng khoảng trắng
- * - Mobile: card dạng hàng ngang (ảnh nhỏ bên trái) cho gọn
+ * Archive / Blog / Search
+ * - Tiêu đề + hàng công cụ (lọc chuyên mục, tìm kiếm)
+ * - Bài đầu (chỉ trang 1) nổi bật: ảnh trái, chữ trên nền màu thương hiệu
+ * - Còn lại: lưới 3 cột, chỉ gồm ảnh, chuyên mục, ngày, tiêu đề
+ * - Ô kêu gọi liên hệ (tuỳ chọn) đứng sau bài thứ 5 của lưới
  *
  * @package ThemeXD
  */
 global $wp_query;
 
-$has_sidebar = txd_has_sidebar();
+$has_sidebar = txd_archive_has_sidebar();
 if ( $has_sidebar ) wp_enqueue_script( 'theme-xd-main' );
 
 $paged      = max( 1, (int) get_query_var( 'paged' ) );
-$show_rt    = (bool) get_option( 'txd_reading_time', 1 );
+$tabs       = txd_news_tabs();
 $found      = (int) $wp_query->found_posts;
 
 // Nhãn nhỏ phía trên tiêu đề + tiêu đề + mô tả
@@ -54,37 +55,58 @@ if ( get_option( 'txd_show_breadcrumb', 1 ) ) txd_breadcrumb();
 			<?php if ( $eyebrow ) : ?><span class="txd-archive-eyebrow"><?php echo esc_html( $eyebrow ); ?></span><?php endif; ?>
 			<h1 class="txd-archive-title"><?php echo esc_html( $title ); ?></h1>
 			<?php if ( $desc ) : ?><div class="txd-archive-desc"><?php echo wp_kses_post( wpautop( $desc ) ); ?></div><?php endif; ?>
+			<?php if ( is_search() || $paged > 1 ) : ?>
 			<p class="txd-archive-count">
 				<?php
+				$count = [];
 				/* translators: %s: number of posts */
-				printf( esc_html( _n( '%s bài viết', '%s bài viết', $found, 'theme-xd' ) ), esc_html( number_format_i18n( $found ) ) );
-				if ( $paged > 1 ) {
-					/* translators: 1: current page, 2: total pages */
-					echo ' · ' . esc_html( sprintf( __( 'Trang %1$d/%2$d', 'theme-xd' ), $paged, (int) $wp_query->max_num_pages ) );
-				}
+				if ( is_search() ) $count[] = sprintf( _n( '%s kết quả', '%s kết quả', $found, 'theme-xd' ), number_format_i18n( $found ) );
+				/* translators: 1: current page, 2: total pages */
+				if ( $paged > 1 ) $count[] = sprintf( __( 'Trang %1$d/%2$d', 'theme-xd' ), $paged, (int) $wp_query->max_num_pages );
+				echo esc_html( implode( ' · ', $count ) );
 				?>
 			</p>
-			<?php if ( is_search() ) get_search_form(); ?>
+			<?php endif; ?>
 		</header>
+
+		<?php txd_news_toolbar( $tabs ); ?>
 
 		<?php if ( have_posts() ) : ?>
 		<div class="txd-post-grid">
 			<?php
-			$i = 0;
+			$i        = 0;
+			$cells    = 0; // số ô thường đã in trong lưới (không tính bài nổi bật)
+			$show_cta = txd_news_cta_ready();
+			$cols     = $has_sidebar ? 2 : 3;
+			$skip     = is_category() ? array_merge( [ get_queried_object_id() ], get_ancestors( get_queried_object_id(), 'category' ) ) : [];
+
 			while ( have_posts() ) : the_post();
 				$i++;
 				$featured  = ( 1 === $i && 1 === $paged && ! is_search() );
-				$cats      = get_the_category();
-				$cat       = $cats ? $cats[0] : null;
 				$has_thumb = has_post_thumbnail();
 				$classes   = 'txd-card' . ( $featured ? ' txd-card--featured' : '' ) . ( $has_thumb ? '' : ' txd-card--no-thumb' );
 
+				// Nhãn chuyên mục: chỉ hiện khi giúp phân biệt (web có từ 2 chuyên mục, không lặp chuyên mục đang xem và chuyên mục cha của nó)
+				$cat = null;
+				if ( $tabs ) {
+					foreach ( get_the_category() as $c ) {
+						if ( in_array( $c->term_id, $skip, true ) ) continue;
+						if ( ! $cat || $c->parent ) $cat = $c; // ưu tiên chuyên mục con vì cụ thể hơn
+					}
+				}
+
 				$img_attr = [ 'alt' => '' ];
 				if ( $featured ) {
-					$img_attr += [ 'sizes' => '(max-width: 860px) 100vw, 480px', 'loading' => 'eager', 'fetchpriority' => 'high' ];
+					$img_attr += [ 'sizes' => '(max-width: 860px) 100vw, 740px', 'loading' => 'eager', 'fetchpriority' => 'high' ];
 				} else {
-					$img_attr += [ 'sizes' => '(max-width: 640px) 120px, (max-width: 1024px) 50vw, 400px' ];
+					$img_attr += [ 'sizes' => '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px' ];
 				}
+
+				if ( $show_cta && 5 === $cells ) {
+					txd_news_cta();
+					$show_cta = false;
+				}
+				if ( ! $featured ) $cells++;
 			?>
 			<article <?php post_class( $classes ); ?>>
 				<?php if ( $has_thumb ) : ?>
@@ -94,21 +116,25 @@ if ( get_option( 'txd_show_breadcrumb', 1 ) ) txd_breadcrumb();
 				<?php endif; ?>
 
 				<div class="txd-card__body">
-					<?php if ( $cat ) : ?>
-					<a href="<?php echo esc_url( get_category_link( $cat->term_id ) ); ?>" class="txd-card__cat"><?php echo esc_html( $cat->name ); ?></a>
-					<?php endif; ?>
+					<div class="txd-card__meta">
+						<?php if ( $cat ) : ?>
+						<a href="<?php echo esc_url( get_category_link( $cat->term_id ) ); ?>" class="txd-card__cat"><?php echo esc_html( $cat->name ); ?></a>
+						<?php endif; ?>
+						<time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'd/m/Y' ) ); ?></time>
+					</div>
 
 					<h2 class="txd-card__title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h2>
 
-					<p class="txd-card__excerpt"><?php echo esc_html( txd_excerpt( $featured ? 200 : 120 ) ); ?></p>
-
-					<div class="txd-card__meta">
-						<time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'd/m/Y' ) ); ?></time>
-						<?php if ( $show_rt ) : ?><span><?php echo esc_html( txd_reading_time() ); ?></span><?php endif; ?>
-					</div>
+					<?php if ( $featured ) : ?>
+					<p class="txd-card__excerpt"><?php echo esc_html( txd_excerpt( 160 ) ); ?></p>
+					<span class="txd-card__more" aria-hidden="true"><?php esc_html_e( 'Đọc bài', 'theme-xd' ); ?> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span>
+					<?php endif; ?>
 				</div>
 			</article>
-			<?php endwhile; ?>
+			<?php
+			endwhile;
+			if ( $show_cta ) txd_news_cta( 0 === $cells % $cols );
+			?>
 		</div>
 
 		<?php
@@ -126,7 +152,6 @@ if ( get_option( 'txd_show_breadcrumb', 1 ) ) txd_breadcrumb();
 		<?php else : ?>
 		<div class="txd-archive-empty">
 			<p><?php esc_html_e( 'Không tìm thấy bài viết nào.', 'theme-xd' ); ?></p>
-			<?php if ( ! is_search() ) get_search_form(); ?>
 		</div>
 		<?php endif; ?>
 	</div>

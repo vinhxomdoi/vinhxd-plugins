@@ -154,6 +154,7 @@ function txd_settings_page() {
         // sanitize qua txd_sanitize_code() (đăng ký ở register_setting → tự chạy trong update_option)
         update_option( 'txd_custom_js_head',    wp_unslash( $_POST['txd_custom_js_head'] ?? '' ) );
         update_option( 'txd_custom_js_foot',    wp_unslash( $_POST['txd_custom_js_foot'] ?? '' ) );
+        txd_news_save();
         echo '<div class="txd-notice-success">✅ ' . __( 'Đã lưu cài đặt thành công!', 'theme-xd' ) . '</div>';
     }
     ?>
@@ -200,6 +201,9 @@ function txd_settings_page() {
                     <input type="number" name="txd_related_count" value="<?php echo absint( get_option( 'txd_related_count', 3 ) ); ?>" min="1" max="12" style="width:70px;">
                 </div>
             </div>
+
+            <!-- Trang tin tức -->
+            <?php txd_news_settings_card(); ?>
 
             <!-- CSS Tuỳ Chỉnh -->
             <div class="txd-card">
