@@ -59,7 +59,7 @@ add_action( 'wp_head', function () {
 add_action( 'wp_head', function () {
 	$vars = '';
 	foreach ( [ 'primary', 'secondary', 'text', 'accent' ] as $k ) {
-		$v = sanitize_hex_color( (string) get_option( 'xd_color_' . $k, '' ) );
+		$v = sanitize_hex_color( (string) get_option( 'xd_color_' . $k, '' ) ) ?: xd_kit_color( $k ); // chưa đặt thì theo Elementor
 		if ( $v ) $vars .= '--xd-' . $k . ':' . $v . ';';
 	}
 	$font = trim( (string) get_option( 'xd_font_family', '' ) );
