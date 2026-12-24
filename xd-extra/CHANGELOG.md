@@ -1,5 +1,11 @@
 # XD Extra – Changelog
 
+## 3.4.4
+**Mới**
+- Chưa đặt màu ở XD Extra → Design thì template bài viết, lưu trữ, Page XD và `[xd_lien_he]` tự lấy màu Primary / Secondary / Text của Elementor, thay cho màu đỏ / xanh lá mặc định. Đã đặt màu thì giữ nguyên.
+- Trang Design điền sẵn màu của Elementor khi chưa lưu lần nào.
+- Trang "CSS toàn site" cảnh báo CSS font cũ dễ gây lỗi, kèm số dòng: file font đã mất, `@font-face` sai tên, ép font bằng `!important`. Chỉ báo, không tự sửa.
+
 ## 3.4.3
 **Sửa lỗi**
 - Lỗi font tiếng Việt khi ô font ở XD Extra → Design để trống: CSS gọi "Be Vietnam Pro" nhưng plugin không tải font này. Nay để trống thì dùng font của web: tiêu đề theo font tiêu đề, phần còn lại theo font chữ thường.

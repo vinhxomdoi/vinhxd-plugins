@@ -15,6 +15,23 @@ function xd_info( $key = null, $default = '' ) {
 	return is_string( $val ) ? trim( $val ) : $val;
 }
 
+/**
+ * Màu mặc định của trang Design: lấy từ Elementor (Site Settings → Global Colors), không có thì dùng màu Vĩnh XD.
+ * $key: primary | secondary | text | accent
+ */
+function xd_design_default( $key ) {
+	$def = [ 'primary' => '#1d9e75', 'secondary' => '#0f6e56', 'text' => '#454545', 'accent' => '#f7c315' ];
+	if ( $key !== 'accent' && did_action( 'elementor/loaded' ) ) {
+		$kit = get_post_meta( absint( get_option( 'elementor_active_kit' ) ), '_elementor_page_settings', true );
+		foreach ( (array) ( is_array( $kit ) ? ( $kit['system_colors'] ?? [] ) : [] ) as $c ) {
+			if ( ( $c['_id'] ?? '' ) !== $key ) continue;
+			$hex = sanitize_hex_color( substr( (string) ( $c['color'] ?? '' ), 0, 7 ) );
+			if ( $hex ) return $hex;
+		}
+	}
+	return $def[ $key ] ?? '';
+}
+
 /** Số điện thoại chỉ giữ số và dấu + để dùng trong tel: */
 function xd_tel( $phone ) {
 	return preg_replace( '/[^0-9+]/', '', (string) $phone );

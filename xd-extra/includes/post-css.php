@@ -156,6 +156,7 @@ function xd_pcss_global_page() {
 		<h1 style="display:flex;align-items:center;gap:10px;"><span style="background:#215B63;color:#fff;border-radius:8px;padding:6px 14px;font-size:20px;">#</span> CSS toàn site</h1>
 		<?php if ( $saved ) echo '<div class="notice notice-success is-dismissible"><p>Đã lưu CSS.</p></div>'; ?>
 		<?php xd_pcss_conflict_notice(); ?>
+		<?php xd_pcss_legacy_notice( $css ); ?>
 		<form method="post">
 			<?php wp_nonce_field( 'xd_pcss_global' ); ?>
 			<div style="background:#fff;border:1px solid #ccd0d4;border-radius:8px;padding:24px;max-width:1000px;margin-bottom:16px;">
@@ -166,6 +167,43 @@ function xd_pcss_global_page() {
 		</form>
 	</div>
 	<?php
+}
+
+/**
+ * Tìm CSS font cũ dễ gây lỗi khi đổi theme / đổi hãng: file font đã mất, @font-face sai tên, ép font bằng !important.
+ * Chỉ báo, không tự sửa. Trả về [ [ dòng, mô tả ], ... ].
+ */
+function xd_pcss_legacy_issues( $css ) {
+	$issues = [];
+	// Thay chú thích bằng khoảng trắng cùng số dòng để số dòng báo ra vẫn đúng.
+	$css  = (string) preg_replace_callback( '#/\*.*?\*/#s', function ( $m ) { return preg_replace( '/[^\n]/', ' ', $m[0] ); }, (string) $css );
+	$line = function ( $pos ) use ( $css ) { return substr_count( $css, "\n", 0, $pos ) + 1; };
+
+	if ( preg_match_all( '/@font-face\s*\{[^}]*\}/i', $css, $m, PREG_OFFSET_CAPTURE ) ) {
+		foreach ( $m[0] as [ $block, $pos ] ) {
+			if ( preg_match( '/font-family\s*:\s*[^;}]*,/i', $block ) ) {
+				$issues[] = [ $line( $pos ), '@font-face chỉ được ghi 1 tên font, có dấu phẩy thì trình duyệt bỏ qua cả khối.' ];
+			}
+			if ( preg_match( '#/wp-content/([^\'")?\#]+\.(?:woff2?|ttf|otf))#i', $block, $f ) && strpos( $f[1], '..' ) === false && ! file_exists( WP_CONTENT_DIR . '/' . rawurldecode( $f[1] ) ) ) {
+				$issues[] = [ $line( $pos ), 'File font không còn trên web: ' . $f[1] ];
+			}
+		}
+	}
+	if ( preg_match_all( '/font-family\s*:\s*([^;}]*)!\s*important/i', $css, $m, PREG_OFFSET_CAPTURE ) ) {
+		foreach ( $m[1] as [ $font, $pos ] ) {
+			if ( preg_match( '/var\(|inherit|awesome|icon|dashicons/i', $font ) ) continue;
+			$issues[] = [ $line( $pos ), 'Ép font ' . trim( $font ) . ' bằng !important, đè lên font của theme và Elementor.' ];
+		}
+	}
+	return $issues;
+}
+
+function xd_pcss_legacy_notice( $css ) {
+	$issues = xd_pcss_legacy_issues( $css );
+	if ( ! $issues ) return;
+	echo '<div class="notice notice-warning"><p><strong>Có CSS font cũ dễ gây lỗi font:</strong></p><ul style="list-style:disc;padding-left:20px;">';
+	foreach ( $issues as [ $ln, $msg ] ) echo '<li>Dòng ' . (int) $ln . ': ' . esc_html( $msg ) . '</li>';
+	echo '</ul></div>';
 }
 
 /** Cảnh báo khi WP Add Custom CSS còn bật (CSS sẽ bị in 2 lần). */
