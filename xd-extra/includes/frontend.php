@@ -68,6 +68,8 @@ add_action( 'wp_head', function () {
 
 	echo '<style id="xd-design-vars">.xd-container{padding:10px;margin:auto;max-width:1240px}';
 	if ( $vars ) echo ':root{' . $vars . '}';
+	// Có chọn font thì tiêu đề template cũng dùng font đó; để trống thì theo font tiêu đề của web.
+	if ( $font ) echo '.xd-arc-title,.xd-single-title,.xd-related-title{font-family:var(--xd-font)}';
 	if ( $font && get_option( 'xd_font_apply_global', '0' ) === '1' ) {
 		// Không ép lên span/div/i để khỏi phá font icon (Font Awesome, eicons...).
 		echo "body,h1,h2,h3,h4,h5,h6,p,a,li,label,button,input,textarea,select{font-family:'" . $font . "',sans-serif!important}";

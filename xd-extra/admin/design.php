@@ -100,7 +100,7 @@ function xd_design_page() {
                                 placeholder="VD: Be Vietnam Pro"
                                 style="width:280px;padding:8px 10px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
                             <p class="description" style="margin-top:6px;">
-                                Nhập tên font <a href="https://fonts.google.com" target="_blank">Google Fonts</a>. Plugin tự load font này từ Google. Sau khi lưu, vào
+                                Nhập tên font <a href="https://fonts.google.com" target="_blank">Google Fonts</a>. Plugin tự load font này từ Google. <strong>Để trống</strong> thì dùng font sẵn có của web (nên để trống nếu web dùng font riêng như font hãng xe). Sau khi lưu, vào
                                 <strong>Elementor → Site Settings → Typography</strong> để đặt cùng font cho nhất quán.
                             </p>
                         </td>

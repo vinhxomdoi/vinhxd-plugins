@@ -1,5 +1,11 @@
 # XD Extra – Changelog
 
+## 3.4.3
+**Sửa lỗi**
+- Lỗi font tiếng Việt khi ô font ở XD Extra → Design để trống: CSS gọi "Be Vietnam Pro" nhưng plugin không tải font này. Nay để trống thì dùng font của web: tiêu đề theo font tiêu đề, phần còn lại theo font chữ thường.
+- Áp dụng cho template bài viết, template lưu trữ, nút Gọi / Zalo, nút nhấp nháy mobile, `[xd_news]`, `[xd_lien_he]`. Có nhập font ở Design thì vẫn dùng font đó như cũ.
+- Trang Coming Soon dùng font hệ thống.
+
 ## 3.4.2
 **Sửa lỗi**
 - Tương thích **WordPress 7.2+**: bật lại `wp_kses_force_legacy_parser` (`__return_true`, priority 99) để khắc phục lỗi JetEngine WYSIWYG và các plugin cũ không `wp_unslash()` làm hỏng thẻ `<img>` / thuộc tính HTML (`&quot;`, mất `https:`) khi lưu bài.

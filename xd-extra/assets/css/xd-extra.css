@@ -9,7 +9,7 @@
     display: flex;
     align-items: center;
     text-decoration: none;
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
     position: relative;
     color: #fff;
 }
@@ -147,7 +147,7 @@
         padding: 8px 12px;
         border-radius: 30px;
         font-size: 13px;
-        font-family: Arial, sans-serif;
+        font-family: var(--xd-font, inherit);
         font-weight: bold;
         text-decoration: none;
         box-shadow: 0 4px 10px rgba(0, 0, 0, .2);

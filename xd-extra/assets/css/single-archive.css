@@ -1,10 +1,11 @@
+/* Font: có --xd-font (XD Extra → Design) thì dùng, để trống thì theo font của web.
+   Tiêu đề không khai báo font ở đây để nhận đúng font tiêu đề của theme/Elementor (xem includes/frontend.php). */
 .xd-arc-hero {
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
     padding: 28px 0 22px;
     margin-bottom: 32px;
 }
 .xd-arc-title {
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
     color: #fff;
     font-size: 26px;
     font-weight: 800;
@@ -13,7 +14,7 @@
     letter-spacing: .5px;
 }
 .xd-breadcrumb {
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
     font-size: 13px;
     color: rgba(255,255,255,.65);
 }
@@ -84,7 +85,7 @@
     text-align: center;
     padding: 4px 10px;
     line-height: 1;
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
 }
 .xd-arc-day   { display: block; font-size: 20px; font-weight: 800; }
 .xd-arc-month { display: block; font-size: 11px; text-transform: uppercase; opacity: .9; margin-top: 1px; }
@@ -195,7 +196,6 @@
 }
 
 .xd-single-title {
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
     font-size: clamp(22px, 3vw, 30px);
     font-weight: 800;
     color: #111;
@@ -212,7 +212,7 @@
     padding-bottom: 16px;
     border-bottom: 2px solid #f0f0f0;
     margin-bottom: 20px;
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
 }
 .xd-meta-item { display: flex; align-items: center; gap: 5px; }
 .xd-meta-item svg { width: 15px; height: 15px; fill: #bbb; }
@@ -225,7 +225,7 @@
 .xd-featured-img { width: 100%; height: auto; display: block; }
 
 .xd-single-content {
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
     font-size: 16px;
     color: #333;
     line-height: 1.8;
@@ -270,7 +270,7 @@
     margin: 28px 0 20px;
     padding-top: 20px;
     border-top: 1px solid #f0f0f0;
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
 }
 .xd-single-tags svg { width: 16px; height: 16px; fill: #aaa; }
 .xd-tag-pill {
@@ -292,7 +292,7 @@
     gap: 10px;
     flex-wrap: wrap;
     padding: 16px 0;
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
 }
 .xd-share-label { font-size: 14px; font-weight: 700; color: #333; }
 .xd-share-btn {
@@ -314,7 +314,7 @@
 
 .xd-related-posts { margin-top: 36px; }
 .xd-related-mobile { display: none; }
-.xd-related-title { font-size: 18px; font-weight: 800; color: #111; margin-bottom: 16px; font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif); }
+.xd-related-title { font-size: 18px; font-weight: 800; color: #111; margin-bottom: 16px; }
 .xd-related-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .xd-related-card { text-decoration: none; color: #222; display: block; }
 .xd-related-thumb { aspect-ratio: 16/10; overflow: hidden; border-radius: 8px; margin-bottom: 8px; }
@@ -329,7 +329,7 @@
     box-shadow: 0 2px 12px rgba(0,0,0,.07);
     padding: 20px;
     margin-bottom: 20px;
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
 }
 
 .xd-sb-title {

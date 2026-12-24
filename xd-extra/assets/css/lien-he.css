@@ -6,7 +6,7 @@
     --lh-line: #e3e7ec;
     --lh-soft: color-mix(in srgb, var(--lh-p) 10%, #fff);
     color: var(--lh-t);
-    font-family: var(--xd-font, 'Be Vietnam Pro', system-ui, sans-serif);
+    font-family: var(--xd-font, inherit);
     line-height: 1.5;
     padding-bottom: 56px;
 }

@@ -1,7 +1,7 @@
 .xd-news-section {
     display: flex;
     gap: 20px;
-    font-family: 'Be Vietnam Pro', sans-serif;
+    font-family: var(--xd-font, inherit);
     margin: 30px 0;
 }
 
