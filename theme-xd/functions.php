@@ -4,12 +4,12 @@
  * Tương thích: Elementor, JetThemeCore (Crocoblock)
  *
  * @package ThemeXD
- * @version 1.9.0
+ * @version 1.10.1
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'TXD_VERSION', '1.9.0' );
+define( 'TXD_VERSION', '1.10.1' );
 define( 'TXD_DIR',  get_template_directory() );
 define( 'TXD_URI',  get_template_directory_uri() );
 
@@ -211,7 +211,8 @@ function txd_body_classes( $classes ) {
 	if ( is_archive() || is_home() || is_search() )  $classes[] = 'txd-archive';
 	if ( is_page() )                                 $classes[] = 'txd-page';
 	if ( function_exists('jet_theme_core') )         $classes[] = 'txd-jetcore';
-	if ( ! txd_has_sidebar() )                       $classes[] = 'txd-no-sidebar';
+	$has_sidebar = ( is_archive() || is_home() || is_search() ) ? txd_archive_has_sidebar() : txd_has_sidebar();
+	if ( ! $has_sidebar )                            $classes[] = 'txd-no-sidebar';
 	return $classes;
 }
 
@@ -515,6 +516,7 @@ function toolbar_huong_dan_sd( $wp_admin_bar ) {
 /* ============================================================
    INCLUDES
 ============================================================ */
+require_once TXD_DIR . '/inc/news.php';
 require_once TXD_DIR . '/inc/theme-options.php';
 require_once TXD_DIR . '/inc/widgets/menu-xd.php';
 require_once TXD_DIR . '/inc/customizer.php';

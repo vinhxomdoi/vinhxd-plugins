@@ -1,4 +1,4 @@
-# Theme XD v1.9.0
+# Theme XD v1.10.0
 
 > Theme WordPress tối giản, tương thích hoàn toàn **Elementor** & **JetThemeCore (Crocoblock)**.
 > Thiết kế sẵn layout đẹp cho Single Post & Archive — lấy cảm hứng từ lynkconguyenvantroi.vn.
@@ -22,6 +22,7 @@ theme-xd/
 ├── comments.php                       # Bình luận
 ├── inc/
 │   ├── theme-options.php              # Trang "Cài đặt Theme XD" trong admin
+│   ├── news.php                       # Trang tin tức: bộ lọc, tìm kiếm, ô liên hệ
 │   ├── customizer.php                 # WordPress Customizer
 │   └── widgets/menu-xd.php           # Elementor widget Menu XD
 ├── template-parts/
@@ -82,6 +83,9 @@ Vào **Admin → Theme XD → Cài đặt chung**:
 | Bài viết liên quan | Grid 3 bài cùng chuyên mục | ✅ Bật |
 | Điều hướng bài | Trước / Tiếp theo | ✅ Bật |
 | Thời gian đọc | "X phút đọc" trong meta | ✅ Bật |
+| Trang tin tức: cột phải | Hiện sidebar ở blog / chuyên mục / tìm kiếm | ❌ Tắt |
+| Trang tin tức: màu nhấn | Trống = màu Primary của Elementor | — |
+| Trang tin tức: ô liên hệ | Tiêu đề, mô tả, nút, số điện thoại trong lưới bài | ❌ Tắt |
 | Custom CSS / JS | Thêm code tuỳ chỉnh | — |
 
 ---
@@ -166,6 +170,14 @@ Thêm vào **Admin → Theme XD → CSS tuỳ chỉnh** hoặc **Elementor → C
 - Thiết kế bởi: **Vĩnh XD**
 
 ---
+
+## 📝 Changelog 1.10.0
+
+- Trang tin tức làm mới: tiêu đề + hàng lọc chuyên mục và tìm kiếm, bài mới nhất là khối lớn trên nền màu thương hiệu, lưới 3 cột chỉ gồm ảnh, chuyên mục, ngày, tiêu đề.
+- Bộ lọc tự lấy chuyên mục có bài (ẩn khi chỉ có 1), hoặc dùng menu gán vào vị trí "Bộ lọc trang tin tức".
+- Cột phải ở trang tin tức mặc định tắt; bật lại ở Theme XD → Cài đặt chung. Trang bài viết giữ nguyên sidebar.
+- Ô kêu gọi liên hệ trong lưới bài (tuỳ chọn). Màu nhấn tự lấy từ Elementor, tự chọn chữ trắng/đen cho dễ đọc.
+- Bỏ thời gian đọc và đoạn trích ở thẻ bài; mobile hiện ảnh lớn thay cho ảnh vuông nhỏ.
 
 ## 📝 Changelog 1.9.0
 
