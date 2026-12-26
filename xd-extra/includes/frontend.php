@@ -68,6 +68,8 @@ add_action( 'wp_head', function () {
 
 	echo '<style id="xd-design-vars">.xd-container{padding:10px;margin:auto;max-width:1240px}';
 	if ( $vars ) echo ':root{' . $vars . '}';
+	// Có chọn font thì tiêu đề template cũng dùng font đó; để trống thì theo font tiêu đề của web.
+	if ( $font ) echo '.xd-arc-title,.xd-single-title,.xd-related-title{font-family:var(--xd-font)}';
 	if ( $font && get_option( 'xd_font_apply_global', '0' ) === '1' ) {
 		// Không ép lên span/div/i để khỏi phá font icon (Font Awesome, eicons...).
 		echo "body,h1,h2,h3,h4,h5,h6,p,a,li,label,button,input,textarea,select{font-family:'" . $font . "',sans-serif!important}";
@@ -93,8 +95,18 @@ add_action( 'wp_footer', function () {
 	$b   = (int) get_option( 'xd_totop_bottom', 50 );
 	$bm  = get_option( 'xd_totop_bottom_m', '' );
 	$bm  = $bm === '' ? $b : (int) $bm;
+
+	// Tự động nâng vị trí nút lên đầu trang khi website bật Vĩnh XD Chatbot ở góc phải dưới để tránh đè lên nút chat.
+	if ( $pos === 'right' ) {
+		$vxcb = get_option( 'vxcb_settings', [] );
+		if ( is_array( $vxcb ) && ( $vxcb['enabled'] ?? '' ) === '1' ) {
+			if ( $b < 120 )  $b  = 120;
+			if ( $bm < 116 ) $bm = 116;
+		}
+	}
+
 	$style = '--xd-tt1:' . $c1 . ';--xd-tt2:' . $c2 . ';--xd-b:' . $b . 'px;--xd-bm:' . $bm . 'px';
-	echo '<button type="button" id="xd-back-to-top" class="xd-totop-' . $pos . '" style="' . esc_attr( $style ) . '" aria-label="Lên đầu trang"><span class="xd-totop-inner">' . xd_icon( 'up', 22 ) . '</span></button>';
+	echo '<button type="button" id="xd-back-to-top" class="xd-totop-' . $pos . '" style="' . esc_attr( $style ) . '" aria-label="Lên đầu trang"><span class="xd-totop-inner">' . xd_icon( 'up', 20 ) . '</span></button>';
 }, 20 );
 
 /* ------------------------------------------------------------------
