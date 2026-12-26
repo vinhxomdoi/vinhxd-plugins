@@ -9,7 +9,7 @@
     display: flex;
     align-items: center;
     text-decoration: none;
-    font-family: var(--xd-font, 'Be Vietnam Pro', sans-serif);
+    font-family: var(--xd-font, inherit);
     position: relative;
     color: #fff;
 }
@@ -104,9 +104,9 @@
 #xd-back-to-top {
     position: fixed;
     bottom: var(--xd-b, 50px);
-    z-index: 99998;
-    width: 60px;
-    height: 60px;
+    z-index: 99980;
+    width: 48px;
+    height: 48px;
     padding: 0;
     border: 0;
     margin: 0;
@@ -116,28 +116,29 @@
     justify-content: center;
     cursor: pointer;
     visibility: hidden;
-    transition: transform .4s ease-in-out, visibility .4s;
-    box-shadow: none;
+    transition: transform .35s ease-in-out, visibility .35s, bottom .25s ease;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .14);
 }
-@media (max-width: 768px) { #xd-back-to-top { bottom: var(--xd-bm, var(--xd-b, 50px)); } }
+@media (max-width: 768px) { #xd-back-to-top { bottom: var(--xd-bm, var(--xd-b, 50px)); width: 44px; height: 44px; } }
 #xd-back-to-top.xd-totop-right { right: 0; left: auto; border-radius: 50px 0 0 50px; transform: translateX(100%); }
 #xd-back-to-top.xd-totop-left  { left: 0; right: auto; border-radius: 0 50px 50px 0; transform: translateX(-100%); }
-#xd-back-to-top.xd-totop-left .xd-totop-inner { margin: 0 0 0 8px; }
+#xd-back-to-top.xd-totop-left .xd-totop-inner { margin: 0 0 0 6px; }
 #xd-back-to-top.show { transform: translateX(0); visibility: visible; }
 #xd-back-to-top:focus-visible { outline: 2px solid var(--xd-tt2, #f7c315); outline-offset: 2px; }
 #xd-back-to-top .xd-totop-inner {
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
     background: var(--xd-tt2, #f7c315);
     color: #fff;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 8px;
+    margin-right: 6px;
     transition: transform .2s;
 }
-#xd-back-to-top:hover .xd-totop-inner { transform: scale(1.1); }
+@media (max-width: 768px) { #xd-back-to-top .xd-totop-inner { width: 32px; height: 32px; } }
+#xd-back-to-top:hover .xd-totop-inner { transform: scale(1.08); }
 
 /* ---- Nút nhấp nháy (chỉ mobile) ---- */
 .xd-call-tooltip { display: none; }
@@ -147,7 +148,7 @@
         padding: 8px 12px;
         border-radius: 30px;
         font-size: 13px;
-        font-family: Arial, sans-serif;
+        font-family: var(--xd-font, inherit);
         font-weight: bold;
         text-decoration: none;
         box-shadow: 0 4px 10px rgba(0, 0, 0, .2);
