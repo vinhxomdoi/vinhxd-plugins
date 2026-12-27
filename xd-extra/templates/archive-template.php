@@ -6,6 +6,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 get_header();
 
+$main = xd_is_theme_xd() ? 'div' : 'main'; // Theme XD đã mở <main> trong header.php
+
 $term_title = is_category() || is_tag() ? single_term_title( '', false ) : wp_strip_all_tags( get_the_archive_title() );
 $sdt        = xd_info( 'sdt' );
 ?>
@@ -19,7 +21,7 @@ $sdt        = xd_info( 'sdt' );
 
 	<div class="xd-container">
 		<div class="xd-arc-layout">
-			<main class="xd-arc-main">
+			<<?php echo $main; ?> class="xd-arc-main">
 				<?php if ( have_posts() ) : ?>
 					<div class="xd-arc-grid">
 						<?php $n = 0; while ( have_posts() ) : the_post(); $n++;
@@ -50,7 +52,7 @@ $sdt        = xd_info( 'sdt' );
 				<?php else : ?>
 					<p class="xd-no-posts">Chưa có bài viết nào trong danh mục này.</p>
 				<?php endif; ?>
-			</main>
+			</<?php echo $main; ?>>
 
 			<aside class="xd-arc-sidebar">
 				<div class="xd-sb-block">

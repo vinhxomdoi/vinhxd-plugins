@@ -5,7 +5,7 @@
     text-align: center;
     position: relative;
 }
-.custom-page-header.no-bg { background: linear-gradient(135deg, var(--xd-secondary, #0f6e56), var(--xd-primary, #1d9e75)); }
+.custom-page-header.no-bg { background: linear-gradient(135deg, var(--xd-secondary, var(--e-global-color-secondary, #0f6e56)), var(--xd-primary, var(--e-global-color-primary, #1d9e75))); }
 .custom-page-header::before { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .4); }
 .custom-page-title {
     position: relative;

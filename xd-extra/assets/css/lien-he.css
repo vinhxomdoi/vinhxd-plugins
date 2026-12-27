@@ -1,12 +1,12 @@
 /* XD Extra – [xd_lien_he]: bản đồ nền + thẻ thông tin & form nổi */
 .xd-lh {
-    --lh-p: var(--xd-primary, #1d9e75);
-    --lh-t: var(--xd-text, #24303c);
+    --lh-p: var(--xd-primary, var(--e-global-color-primary, #1d9e75));
+    --lh-t: var(--xd-text, var(--e-global-color-text, #24303c));
     --lh-m: #66717d;
     --lh-line: #e3e7ec;
     --lh-soft: color-mix(in srgb, var(--lh-p) 10%, #fff);
     color: var(--lh-t);
-    font-family: var(--xd-font, 'Be Vietnam Pro', system-ui, sans-serif);
+    font-family: var(--xd-font, inherit);
     line-height: 1.5;
     padding-bottom: 56px;
 }

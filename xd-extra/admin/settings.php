@@ -26,6 +26,8 @@ add_action( 'admin_init', function () {
 	register_setting( 'xd_extra_group', 'xd_totop_pos',        [ 'sanitize_callback' => function ( $v ) { return $v === 'left' ? 'left' : 'right'; } ] );
 	register_setting( 'xd_extra_group', 'xd_totop_bottom',     [ 'sanitize_callback' => function ( $v ) { return (string) max( 0, (int) $v ); } ] );
 	register_setting( 'xd_extra_group', 'xd_totop_bottom_m',   [ 'sanitize_callback' => $int_or_empty ] );
+	register_setting( 'xd_extra_group', 'xd_totop_style',      [ 'sanitize_callback' => function ( $v ) { return isset( xd_totop_styles()[ (string) $v ] ) ? $v : 'tab'; } ] );
+	register_setting( 'xd_extra_group', 'xd_totop_mobile',     [ 'sanitize_callback' => $checkbox ] );
 	register_setting( 'xd_extra_group', 'xd_favicon_id',       [ 'sanitize_callback' => 'absint' ] );
 	register_setting( 'xd_extra_group', 'xd_tpl_single_post',  [ 'sanitize_callback' => $checkbox ] );
 	register_setting( 'xd_extra_group', 'xd_tpl_archive_post', [ 'sanitize_callback' => $checkbox ] );
@@ -46,7 +48,7 @@ function xd_extra_settings_page() {
 
 			<div style="<?php echo esc_attr( $box ); ?>">
 				<h2 style="margin-top:0;">Nút Liên Hệ Cố Định</h2>
-				<p class="description">Bật/tắt, màu và vị trí từng nút (Điện thoại, Zalo, Messenger, Nút nhấp nháy) ở trang riêng.</p>
+				<p class="description">Kiểu hiển thị, hiệu ứng, màu và vị trí (Gọi, Báo giá, Zalo, Messenger, nút nhấp nháy) ở trang riêng, có xem trước.</p>
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=xd-contact-buttons' ) ); ?>" class="button">Mở trang Nút Liên Hệ</a>
 			</div>
 
@@ -54,16 +56,22 @@ function xd_extra_settings_page() {
 				<h2 style="margin-top:0;">Nút Lên Đầu Trang</h2>
 				<table class="form-table">
 					<tr><th>Hiển thị</th>
-						<td><label><input type="checkbox" name="xd_totop_btn" value="1" <?php checked( '1', get_option( 'xd_totop_btn', '1' ) ); ?>> Hiển thị nút cuộn lên đầu trang</label></td></tr>
+						<td><label><input type="checkbox" name="xd_totop_btn" value="1" <?php checked( '1', get_option( 'xd_totop_btn', '1' ) ); ?>> Hiển thị nút cuộn lên đầu trang</label><br>
+							<label><input type="checkbox" name="xd_totop_mobile" value="1" <?php checked( '1', get_option( 'xd_totop_mobile', '1' ) ); ?>> Hiện cả trên điện thoại</label></td></tr>
+					<tr><th>Kiểu nút</th>
+						<td><select name="xd_totop_style">
+							<?php foreach ( xd_totop_styles() as $v => $t ) echo '<option value="' . esc_attr( $v ) . '"' . selected( get_option( 'xd_totop_style', 'tab' ), $v, false ) . '>' . esc_html( $t ) . '</option>'; ?>
+						</select></td></tr>
 					<tr><th>Vị trí</th>
 						<td><label><input type="radio" name="xd_totop_pos" value="right" <?php checked( 'right', $totop_pos ); ?>> Góc phải</label>&nbsp;&nbsp;
 							<label><input type="radio" name="xd_totop_pos" value="left" <?php checked( 'left', $totop_pos ); ?>> Góc trái</label></td></tr>
 					<tr><th>Cách dưới (px)</th>
 						<td>Desktop <input type="number" name="xd_totop_bottom" min="0" value="<?php echo esc_attr( get_option( 'xd_totop_bottom', 50 ) ); ?>" style="width:80px;">
-							&nbsp;&nbsp;Mobile <input type="number" name="xd_totop_bottom_m" min="0" value="<?php echo esc_attr( get_option( 'xd_totop_bottom_m', '' ) ); ?>" style="width:80px;" placeholder="= desktop"></td></tr>
+							&nbsp;&nbsp;Mobile <input type="number" name="xd_totop_bottom_m" min="0" value="<?php echo esc_attr( get_option( 'xd_totop_bottom_m', '' ) ); ?>" style="width:80px;" placeholder="= desktop">
+							<p class="description">Nút tự đẩy lên khi vướng chatbot, thanh đáy hoặc nút liên hệ, và tạm ẩn khi khung chat đang mở. Không cần tăng số này để né.</p></td></tr>
 					<tr><th>Màu</th>
 						<td><label><input type="color" name="xd_totop_color" value="<?php echo esc_attr( get_option( 'xd_totop_color', '#238543' ) ?: '#238543' ); ?>" style="width:60px;height:36px;padding:2px;vertical-align:middle;"> Màu ngoài</label>&nbsp;&nbsp;
-							<label><input type="color" name="xd_totop_color2" value="<?php echo esc_attr( get_option( 'xd_totop_color2', '#f7c315' ) ?: '#f7c315' ); ?>" style="width:60px;height:36px;padding:2px;vertical-align:middle;"> Màu vòng tròn icon</label></td></tr>
+							<label><input type="color" name="xd_totop_color2" value="<?php echo esc_attr( get_option( 'xd_totop_color2', '#f7c315' ) ?: '#f7c315' ); ?>" style="width:60px;height:36px;padding:2px;vertical-align:middle;"> Màu vòng tròn icon (chỉ kiểu Nửa viên)</label></td></tr>
 				</table>
 			</div>
 
@@ -84,12 +92,13 @@ function xd_extra_settings_page() {
 
 			<div style="<?php echo esc_attr( $box ); ?>">
 				<h2 style="margin-top:0;">Templates</h2>
-				<p class="description">Template của plugin cho <strong>Bài viết</strong>. CPT (xe, dịch vụ…) do JetThemeCore lo.</p>
+				<p class="description">Template của plugin cho <strong>Bài viết</strong>. CPT (xe, dịch vụ…) do VinhXD Ô tô / JetThemeCore lo.</p>
+				<?php if ( xd_is_theme_xd() ) : ?><p class="description" style="color:#996800;">Đang dùng <strong>Theme XD</strong>, theme có sẵn mẫu Tin tức và Bài viết riêng. Bỏ tick 2 ô dưới nếu muốn dùng mẫu của theme.</p><?php endif; ?>
 				<table class="form-table">
 					<tr><th style="width:220px;">Single Bài viết</th>
-						<td><label><input type="checkbox" name="xd_tpl_single_post" value="1" <?php checked( '1', get_option( 'xd_tpl_single_post', '1' ) ); ?>> Dùng template bài viết của plugin</label></td></tr>
+						<td><label><input type="checkbox" name="xd_tpl_single_post" value="1" <?php checked( xd_tpl_on( 'xd_tpl_single_post' ) ); ?>> Dùng template bài viết của plugin</label></td></tr>
 					<tr><th>Danh mục / Thẻ</th>
-						<td><label><input type="checkbox" name="xd_tpl_archive_post" value="1" <?php checked( '1', get_option( 'xd_tpl_archive_post', '1' ) ); ?>> Dùng template lưu trữ của plugin</label></td></tr>
+						<td><label><input type="checkbox" name="xd_tpl_archive_post" value="1" <?php checked( xd_tpl_on( 'xd_tpl_archive_post' ) ); ?>> Dùng template lưu trữ của plugin</label></td></tr>
 				</table>
 			</div>
 

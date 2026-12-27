@@ -1,0 +1,23 @@
+/* XD Extra – [xd_uu_dai]. Không nạp nếu web đã có CSS riêng cho .xd-uudai-* (xem xd_uudai_css_on). */
+.xd-uudai-wrap, .xd-uudai-overlay { --ud-p: var(--xd-primary, #e31b23); --ud-s: var(--xd-accent, #f7c315); font-family: var(--xd-font, inherit); }
+.xd-uudai-wrap { margin: 0 0 24px; }
+.xd-uudai-wrap *, .xd-uudai-overlay * { box-sizing: border-box; }
+.xd-uudai-box { border: 1px solid color-mix(in srgb, var(--ud-p) 25%, #fff); border-radius: 14px; padding: clamp(18px, 3vw, 30px); background: color-mix(in srgb, var(--ud-p) 4%, #fff); }
+.xd-uudai-box .xd-uudai-title { margin: 0 0 8px; text-align: center; font-size: clamp(18px, 2.4vw, 26px); font-weight: 800; line-height: 1.35; color: #0f172a; text-wrap: balance; }
+.xd-uudai-title span { color: var(--ud-p); }
+.xd-uudai-box .xd-uudai-sub { margin: 0 auto 18px; max-width: 62ch; text-align: center; font-size: 13px; line-height: 1.6; color: #64748b; }
+.xd-uudai-box .xd-uudai-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 8px; }
+.xd-uudai-box .xd-uudai-list--html { display: block; }
+.xd-uudai-box .xd-uudai-item { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 10px 14px; background: #fff; border-radius: 10px; font-size: 15px; line-height: 1.6; color: #334155; }
+.xd-uudai-num { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ud-p); color: #fff; font-size: 13px; font-weight: 700; line-height: 1; }
+.xd-uudai-km { color: var(--ud-p); font-weight: 700; }
+.xd-uudai-cta { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.xd-uudai-cta .xd-uudai-btn, .xd-uudai-cta .xd-uudai-btn:hover, .xd-uudai-cta .xd-uudai-btn:focus { display: block; margin: 0; border: 0; border-radius: 10px; padding: 13px 16px; text-align: center; text-decoration: none; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.4; cursor: pointer; background: var(--ud-p); color: #fff; }
+.xd-uudai-cta .xd-uudai-btn:hover { filter: brightness(.94); }
+.xd-uudai-btn svg { vertical-align: -3px; margin-right: 6px; }
+.xd-uudai-btn small { font-size: 12px; font-weight: 400; opacity: .9; }
+.xd-uudai-cta .xd-uudai-btn--form, .xd-uudai-cta .xd-uudai-btn--form:hover, .xd-uudai-cta .xd-uudai-btn--form:focus { background: var(--ud-s); color: #0f172a; }
+.xd-uudai-overlay { position: fixed; inset: 0; z-index: 99990; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .6); }
+.xd-uudai-popup { position: relative; width: 100%; max-width: 460px; max-height: calc(100vh - 32px); overflow: auto; padding: 26px 22px 22px; border-radius: 14px; background: #fff; }
+.xd-uudai-popup h3 { margin: 0 40px 14px 0; font-size: 20px; font-weight: 700; color: #0f172a; }
+.xd-uudai-popup .xd-uudai-close, .xd-uudai-popup .xd-uudai-close:hover { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #f1f5f9; color: #334155; font-size: 22px; line-height: 1; cursor: pointer; }

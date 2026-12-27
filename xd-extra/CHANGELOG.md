@@ -1,5 +1,35 @@
 # XD Extra – Changelog
 
+## 3.5.0
+**Nút liên hệ (XD Extra → Nút Liên Hệ, có khung xem trước)**
+- 5 kiểu hiển thị: Cổ điển (như cũ, mặc định), Tròn gọn, Viên thuốc, Gom 1 nút, Mép màn hình. 3 cỡ, 2 tông màu, đặt trái / phải.
+- 6 lựa chọn hiệu ứng: Rung chuông + sóng, Sóng lan nhẹ, Nhịp tim, Sáng dần, Vệt sáng lướt, Không. Mỗi nhịp ngắn rồi nghỉ, thay cho rung liên tục. Có thể chỉ áp dụng cho nút đầu tiên.
+- Điện thoại: giống máy tính, thanh đáy (Gọi · Báo giá · Zalo · Messenger) hoặc ẩn.
+- Nút **Báo giá** mới: mở popup của VinhXD Ô tô 3.x / 4.0, hoặc link tự nhập (`#chat` mở Vĩnh XD Chatbot).
+- Messenger nhận link `facebook.com/profile.php?id=…`.
+
+**Nút lên đầu trang**
+- Sửa lỗi 3.4.4 không né được Vĩnh XD Chatbot: PHP đọc sai option (`vxcb_settings`, đúng là `vxcb_opt`), JS dò sai class (`.vxcb-launcher`, đúng là `.vxcb-launch` / `.vxcb-teaser`).
+- Cách né mới, dùng chung cho mọi nút nổi: đo vị trí thật của chatbot, lời chào, thanh đáy, widget lạ gắn vào trang rồi đẩy nút lên; hết vướng thì về chỗ cũ; tạm ẩn khi khung chat mở. Widget đặc biệt: thêm thuộc tính `data-xd-avoid`.
+- 4 kiểu: Nửa viên sát mép, Tròn, Tròn + vòng tiến độ đọc, Tròn nền trắng. Tắt riêng được trên điện thoại.
+
+**Tương thích Theme XD, VinhXD Ô tô**
+- `z-index` nút nổi 99999 → 9980: không còn đè lên popup báo giá, menu mobile, ảnh phóng to; tự ẩn khi các lớp này mở.
+- Tuỳ chọn ẩn nút nổi ở trang đã có thanh đáy của Ô tô; thanh đáy của XD Extra tự nhường thanh của Ô tô.
+- Có VinhXD Ô tô: ô Zalo trống thì dùng hotline; giờ làm việc đọc cả trường `gio-mo-cua`.
+- Cài mới trên Theme XD: mặc định dùng mẫu Tin tức / Bài viết của theme. Web đang chạy giữ nguyên.
+- Hết thẻ `<main>` lồng nhau trên Theme XD; giá xe dạng số hiện `689.000.000đ`.
+
+**Sửa lỗi khác**
+- Khôi phục bản sửa font 3.4.3 bị mất ở 3.4.4 (CSS lại gọi "Be Vietnam Pro" dù không tải font).
+- `[xd_uu_dai]` có CSS trong plugin, popup đóng được bằng Esc. Web đã tự viết CSS `.xd-uudai-*` (CSS toàn site, Theme XD, Customizer) thì không nạp.
+- Favicon của plugin không còn bị Site Icon của WordPress đè.
+- `[xd_news]` theo màu ở trang Design.
+
+**Gộp từ nhánh `xd-extra-3.4.4-dong-bo`**
+- Chưa đặt màu ở Design thì template bài viết, Page XD và `[xd_lien_he]` theo màu Elementor; trang Design điền sẵn màu này.
+- Trang "CSS toàn site" cảnh báo CSS font cũ dễ gây lỗi, kèm số dòng. Chỉ báo, không tự sửa.
+
 ## 3.4.4
 **Cải thiện & Sửa lỗi**
 - Tự động né nút Chat AI (Vĩnh XD Chatbot, Messenger, Tawk, Crisp...) cho nút Lên đầu trang (`#xd-back-to-top`) ở cả SSR PHP lẫn JS đo DOM thực tế, tránh hoàn toàn tình trạng nút lên đầu trang đè hoặc bị kẹt phía sau nút chat và bong bóng chào.

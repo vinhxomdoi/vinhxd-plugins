@@ -61,7 +61,8 @@ add_shortcode( 'xd_uu_dai', function ( $atts ) {
 
 	wp_enqueue_script( 'xd-frontend' );
 
-	ob_start(); ?>
+	ob_start();
+	if ( xd_uudai_css_on() ) echo xd_shortcode_css( 'xd-uu-dai', 'uu-dai.css' ); ?>
 <div class="xd-uudai-wrap"><div class="xd-uudai-box">
 	<h2 class="xd-uudai-title"><?php echo esc_html( mb_strtoupper( $ten, 'UTF-8' ) ); ?><br><span>ƯU ĐÃI LỚN TRONG THÁNG <?php echo esc_html( wp_date( 'n/Y' ) ); ?></span></h2>
 	<p class="xd-uudai-sub">KHUYẾN NGHỊ QUÝ ANH(CHỊ) GỌI ĐIỆN TRỰC TIẾP ĐỂ NHẬN GIÁ XE VÀ CHƯƠNG TRÌNH ƯU ĐÃI MỚI NHẤT</p>
@@ -88,7 +89,7 @@ add_shortcode( 'xd_uu_dai', function ( $atts ) {
 </div></div>
 <?php if ( ! $popup_id ) : ?>
 <div id="<?php echo esc_attr( $box_id ); ?>" class="xd-uudai-overlay" style="display:none">
-	<div class="xd-uudai-popup" role="dialog" aria-label="Đăng ký nhận báo giá"><button type="button" class="xd-uudai-close" aria-label="Đóng">&times;</button><h3>Đăng ký nhận báo giá</h3><?php echo do_shortcode( '[fluentform id="' . $form_id . '"]' ); ?></div>
+	<div class="xd-uudai-popup" role="dialog" aria-modal="true" aria-label="Đăng ký nhận báo giá"><button type="button" class="xd-uudai-close" aria-label="Đóng">&times;</button><h3>Đăng ký nhận báo giá</h3><?php echo do_shortcode( '[fluentform id="' . $form_id . '"]' ); ?></div>
 </div>
 <?php endif;
 	return ob_get_clean();
@@ -113,7 +114,7 @@ add_shortcode( 'vinhxd', function ( $atts ) {
  *   form_id    ID FluentForm (mặc định 4)
  *   tieu_de    Tiêu đề (mặc định: ten-dai-ly trong Thông tin)
  *   mo_ta      Dòng mô tả dưới tiêu đề
- *   gio        Giờ làm việc, vd "7:30 – 17:30, Thứ 2 – Chủ nhật" (mặc định: trường gio-lam-viec nếu có)
+ *   gio        Giờ làm việc, vd "7:30 – 17:30, Thứ 2 – Chủ nhật" (mặc định: trường gio-lam-viec, hoặc gio-mo-cua của VinhXD Ô tô)
  *   ban_do     click (mặc định, chỉ tải khi bấm) | luon (tải luôn) | tat (ẩn bản đồ)
  *   form_tieu_de / form_mo_ta  Tiêu đề và mô tả thẻ form
  * ---------------------------------------------------------------- */

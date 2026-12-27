@@ -6,6 +6,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 get_header();
 
+$main = xd_is_theme_xd() ? 'div' : 'main'; // Theme XD đã mở <main> trong header.php
+
 $sdt        = xd_info( 'sdt' );
 $zalo_url   = xd_zalo_url( xd_info( 'zalo' ) );
 $anh_sale   = xd_media_url( xd_info( 'anh-sale' ), 'thumbnail' );
@@ -42,7 +44,7 @@ $banner_lnk = xd_info( 'link' ) ?: home_url( '/' );
 		<?php echo xd_breadcrumb( $crumbs, 'xd-breadcrumb xd-single-breadcrumb' ); ?>
 
 		<div class="xd-single-layout">
-			<main class="xd-single-main">
+			<<?php echo $main; ?> class="xd-single-main">
 				<article id="post-<?php the_ID(); ?>" <?php post_class( 'xd-article' ); ?>>
 					<?php if ( $cat ) : ?>
 						<a href="<?php echo esc_url( get_category_link( $cat->term_id ) ); ?>" class="xd-single-cat-label"><?php echo esc_html( $cat->name ); ?></a>
@@ -97,7 +99,7 @@ $banner_lnk = xd_info( 'link' ) ?: home_url( '/' );
 					</div>
 				</div>
 				<?php endif; ?>
-			</main>
+			</<?php echo $main; ?>>
 
 			<aside class="xd-single-sidebar">
 				<div class="xd-sb-block xd-sb-cta">
@@ -136,7 +138,7 @@ $banner_lnk = xd_info( 'link' ) ?: home_url( '/' );
 					if ( $xe ) : ?>
 				<div class="xd-sb-block xd-sb-xe-list">
 					<h3 class="xd-sb-title"><span>Sản Phẩm</span></h3>
-					<?php foreach ( $xe as $post ) : setup_postdata( $post ); $gia = get_post_meta( get_the_ID(), 'gia', true ); ?>
+					<?php foreach ( $xe as $post ) : setup_postdata( $post ); $gia = xd_price( get_post_meta( get_the_ID(), 'gia', true ) ); ?>
 					<a href="<?php the_permalink(); ?>" class="xd-sb-recent-item">
 						<div class="xd-sb-recent-thumb"><?php echo xd_thumb( 'thumbnail' ); ?></div>
 						<div class="xd-sb-recent-body">

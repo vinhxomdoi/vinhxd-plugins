@@ -5,8 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * CSS / JS
  * ---------------------------------------------------------------- */
 function xd_uses_single_archive_template() {
-	if ( is_singular( 'post' ) ) return get_option( 'xd_tpl_single_post', '1' ) === '1';
-	if ( is_category() || is_tag() ) return get_option( 'xd_tpl_archive_post', '1' ) === '1';
+	if ( is_singular( 'post' ) ) return xd_tpl_on( 'xd_tpl_single_post' );
+	if ( is_category() || is_tag() ) return xd_tpl_on( 'xd_tpl_archive_post' );
 	return false;
 }
 
@@ -24,11 +24,12 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_register_style( 'xd-lien-he', XD_ASSETS_URL . 'css/lien-he.css', [], XD_VERSION );
 	wp_register_style( 'xd-single-archive-style', XD_ASSETS_URL . 'css/single-archive.css', [], XD_VERSION );
 	wp_register_style( 'xd-page-xd', XD_ASSETS_URL . 'css/page-xd.css', [], XD_VERSION );
-	wp_register_script( 'xd-frontend', XD_ASSETS_URL . 'js/xd-frontend.js', [], XD_VERSION, true );
+	wp_register_style( 'xd-uu-dai', XD_ASSETS_URL . 'css/uu-dai.css', [], XD_VERSION );
+	wp_register_script( 'xd-frontend', XD_ASSETS_URL . 'js/xd-frontend.js', [], XD_VERSION, [ 'in_footer' => true, 'strategy' => 'defer' ] );
 
 	if ( xd_floating_ui_enabled() ) {
 		wp_enqueue_style( 'xd-extra-style' );
-		if ( get_option( 'xd_totop_btn', '1' ) === '1' ) wp_enqueue_script( 'xd-frontend' );
+		wp_enqueue_script( 'xd-frontend' );
 	}
 	if ( xd_uses_single_archive_template() ) {
 		wp_enqueue_style( 'xd-single-archive-style' );
@@ -39,6 +40,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	// Shortcode có trong nội dung trang -> nạp CSS ở <head> luôn.
 	if ( xd_page_has_shortcode( 'xd_news' ) )    wp_enqueue_style( 'xd-news' );
 	if ( xd_page_has_shortcode( 'xd_lien_he' ) ) wp_enqueue_style( 'xd-lien-he' );
+	if ( xd_page_has_shortcode( 'xd_uu_dai' ) && xd_uudai_css_on() ) wp_enqueue_style( 'xd-uu-dai' );
 } );
 
 /* ------------------------------------------------------------------
@@ -49,6 +51,7 @@ add_action( 'wp_head', function () {
 	if ( ! $favicon_id ) return;
 	$url = wp_get_attachment_url( $favicon_id );
 	if ( ! $url ) return;
+	remove_action( 'wp_head', 'wp_site_icon', 99 ); // WordPress in Site Icon sau nên sẽ đè favicon chọn ở đây
 	$ext  = strtolower( pathinfo( $url, PATHINFO_EXTENSION ) );
 	$type = $ext === 'svg' ? 'image/svg+xml' : ( $ext === 'ico' ? 'image/x-icon' : 'image/png' );
 	echo '<link rel="icon" type="' . esc_attr( $type ) . '" href="' . esc_url( $url ) . '">' . "\n";
@@ -59,7 +62,7 @@ add_action( 'wp_head', function () {
 add_action( 'wp_head', function () {
 	$vars = '';
 	foreach ( [ 'primary', 'secondary', 'text', 'accent' ] as $k ) {
-		$v = sanitize_hex_color( (string) get_option( 'xd_color_' . $k, '' ) );
+		$v = sanitize_hex_color( (string) get_option( 'xd_color_' . $k, '' ) ) ?: xd_kit_color( $k ); // chưa đặt thì theo Elementor
 		if ( $v ) $vars .= '--xd-' . $k . ':' . $v . ';';
 	}
 	$font = trim( (string) get_option( 'xd_font_family', '' ) );
@@ -87,6 +90,15 @@ add_action( 'wp_head', function () {
 /* ------------------------------------------------------------------
  * Nút lên đầu trang
  * ---------------------------------------------------------------- */
+function xd_totop_styles() {
+	return [
+		'tab'    => 'Nửa viên sát mép',
+		'circle' => 'Tròn',
+		'ring'   => 'Tròn + vòng tiến độ đọc',
+		'light'  => 'Tròn nền trắng',
+	];
+}
+
 add_action( 'wp_footer', function () {
 	if ( get_option( 'xd_totop_btn', '1' ) !== '1' ) return;
 	$c1  = sanitize_hex_color( get_option( 'xd_totop_color', '#238543' ) ) ?: '#238543';
@@ -96,17 +108,14 @@ add_action( 'wp_footer', function () {
 	$bm  = get_option( 'xd_totop_bottom_m', '' );
 	$bm  = $bm === '' ? $b : (int) $bm;
 
-	// Tự động nâng vị trí nút lên đầu trang khi website bật Vĩnh XD Chatbot ở góc phải dưới để tránh đè lên nút chat.
-	if ( $pos === 'right' ) {
-		$vxcb = get_option( 'vxcb_settings', [] );
-		if ( is_array( $vxcb ) && ( $vxcb['enabled'] ?? '' ) === '1' ) {
-			if ( $b < 120 )  $b  = 120;
-			if ( $bm < 116 ) $bm = 116;
-		}
-	}
+	$styles = xd_totop_styles();
+	$sty    = get_option( 'xd_totop_style', 'tab' );
+	if ( ! isset( $styles[ $sty ] ) ) $sty = 'tab';
+	$cls = 'xd-totop--' . $sty . ' xd-totop-' . $pos . ( get_option( 'xd_totop_mobile', '1' ) === '1' ? '' : ' xd-totop-nomobile' );
 
+	// Né chatbot / thanh đáy / nút liên hệ: xd-frontend.js đo vị trí thật rồi đẩy lên.
 	$style = '--xd-tt1:' . $c1 . ';--xd-tt2:' . $c2 . ';--xd-b:' . $b . 'px;--xd-bm:' . $bm . 'px';
-	echo '<button type="button" id="xd-back-to-top" class="xd-totop-' . $pos . '" style="' . esc_attr( $style ) . '" aria-label="Lên đầu trang"><span class="xd-totop-inner">' . xd_icon( 'up', 20 ) . '</span></button>';
+	echo '<button type="button" id="xd-back-to-top" class="' . esc_attr( $cls ) . '" style="' . esc_attr( $style ) . '" aria-label="Lên đầu trang"><span class="xd-totop-inner">' . xd_icon( 'up', 20 ) . '</span></button>';
 }, 20 );
 
 /* ------------------------------------------------------------------

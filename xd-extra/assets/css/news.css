@@ -1,7 +1,7 @@
 .xd-news-section {
     display: flex;
     gap: 20px;
-    font-family: 'Be Vietnam Pro', sans-serif;
+    font-family: var(--xd-font, inherit);
     margin: 30px 0;
 }
 
@@ -49,7 +49,7 @@
     margin: 0 0 10px;
     line-height: 1.4;
 }
-.xd-news-big-item:hover .xd-news-title-big { color: #e31b23; }
+.xd-news-big-item:hover .xd-news-title-big { color: var(--xd-primary, #e31b23); }
 
 .xd-news-excerpt {
     font-size: 14px;
@@ -108,7 +108,7 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
-.xd-news-small-item:hover .xd-news-title-small { color: #e31b23; }
+.xd-news-small-item:hover .xd-news-title-small { color: var(--xd-primary, #e31b23); }
 
 @media (max-width: 768px) {
     .xd-news-section { flex-direction: column; gap: 0; }

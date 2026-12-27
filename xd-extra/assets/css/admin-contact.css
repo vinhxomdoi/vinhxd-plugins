@@ -1,0 +1,37 @@
+.xdc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; max-width: 1180px; margin-top: 16px; align-items: start; }
+.xdc-box { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 18px 20px; margin-bottom: 14px; }
+.xdc h2 { margin: 0 0 12px; font-size: 15px; }
+.xdc h3 { font-size: 13px; margin: 18px 0 8px; }
+.xdc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.xdc-card { display: block; border: 1px solid #dcdcde; border-radius: 8px; padding: 12px; cursor: pointer; }
+.xdc-card input { margin: 0 6px 0 0; }
+.xdc-card small { display: block; margin-top: 6px; color: #646970; line-height: 1.4; }
+.xdc-card:has(:checked) { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; background: #f6faff; }
+.xdc-row { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 12px; }
+.xdc-row[hidden] { display: none; }
+.xdc-f { display: flex; flex-direction: column; gap: 4px; }
+.xdc-f > span { font-size: 12px; color: #50575e; }
+.xdc-n input { width: 116px; }
+.xdc-w { flex: 1 1 220px; }
+.xdc-w input { width: 100%; }
+.xdc-head { display: flex; align-items: center; justify-content: space-between; }
+.xdc-head input[type=color] { width: 44px; height: 30px; padding: 2px; cursor: pointer; }
+.xdc-sticky { position: sticky; top: 46px; }
+.xdc-pv { position: relative; height: 380px; overflow: hidden; border: 1px solid #dcdcde; border-radius: 10px; background: #f8fafc; transform: translateZ(0); }
+.xdc-pv-page { padding: 18px; display: grid; gap: 10px; }
+.xdc-pv-page i { display: block; height: 12px; border-radius: 4px; background: #e6ebf1; }
+.xdc-pv-page i:first-child { height: 86px; }
+.xdc-pv-page i:nth-child(3) { width: 80%; }
+.xdc-pv-page i:nth-child(5) { width: 60%; }
+.xdc-pv-c { position: absolute; left: 0; bottom: 18px; display: flex; flex-direction: column; gap: 18px; }
+.xdc-pv-bar { position: relative; border: 1px solid #dcdcde; border-radius: 10px; overflow: hidden; }
+.xdc-pv .xd-btn .xd-body { display: block; }
+/* Trong khung xem trước thanh đáy hiện ở mọi cỡ màn hình */
+.xdc-pv-bar .xd-cta-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: static; background: #fff; }
+.xdc-pv-bar .xd-cta-i { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; font-size: 12px; font-weight: 600; color: #0f172a; line-height: 1.1; }
+.xdc-pv-bar .xd-cta-ic { width: 24px; height: 24px; background: none; color: var(--xd-c); box-shadow: none; }
+.xdc-pv-bar :is(.xd-cta-ic svg, .xd-zl) { width: 22px; height: 22px; }
+.xdc-pv-bar .xd-cta-bar .xd-cta-i--quote { background: var(--xd-c); color: #fff; }
+.xdc-pv-bar .xd-cta-bar .xd-cta-i--quote .xd-cta-ic { color: #fff; }
+.xdc :is(.xd-cta-i, .xdc-pv-c > div)[hidden] { display: none !important; }
+@media (max-width: 1000px) { .xdc-grid { grid-template-columns: minmax(0, 1fr); } .xdc-side { order: -1; } .xdc-sticky { position: static; } }

@@ -17,10 +17,10 @@ function xd_design_page() {
         echo '<div class="notice notice-success is-dismissible"><p>Đã lưu cài đặt Design!</p></div>';
     }
 
-    $primary   = get_option( 'xd_color_primary',   '#1d9e75' );
-    $secondary = get_option( 'xd_color_secondary', '#0f6e56' );
-    $text      = get_option( 'xd_color_text',      '#454545' );
-    $accent    = get_option( 'xd_color_accent',    '#f7c315' );
+    $primary   = get_option( 'xd_color_primary',   '' ) ?: xd_design_default( 'primary' );
+    $secondary = get_option( 'xd_color_secondary', '' ) ?: xd_design_default( 'secondary' );
+    $text      = get_option( 'xd_color_text',      '' ) ?: xd_design_default( 'text' );
+    $accent    = get_option( 'xd_color_accent',    '' ) ?: xd_design_default( 'accent' );
     $font      = get_option( 'xd_font_family',     '' );
     $font_global = get_option( 'xd_font_apply_global', '0' );
 
@@ -35,7 +35,7 @@ function xd_design_page() {
 
     <div class="wrap" style="max-width:780px;">
         <h1>🎨 Design – Màu sắc & Font</h1>
-        <p style="color:#666;margin-bottom:20px;">Các biến CSS được output vào <code>:root</code> — mọi component trong plugin sẽ tự nhận màu và font này. Sau khi lưu, reload trang để xem thay đổi.</p>
+        <p style="color:#666;margin-bottom:20px;">Các biến CSS được output vào <code>:root</code> — mọi component trong plugin sẽ tự nhận màu và font này. Chưa lưu lần nào thì plugin tự theo màu và font của Elementor, chỉ cần lưu khi muốn khác. Sau khi lưu, reload trang để xem thay đổi.</p>
 
         <!-- PREVIEW -->
         <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:20px 24px;margin-bottom:20px;">
@@ -100,7 +100,7 @@ function xd_design_page() {
                                 placeholder="VD: Be Vietnam Pro"
                                 style="width:280px;padding:8px 10px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
                             <p class="description" style="margin-top:6px;">
-                                Nhập tên font <a href="https://fonts.google.com" target="_blank">Google Fonts</a>. Plugin tự load font này từ Google. Sau khi lưu, vào
+                                Nhập tên font <a href="https://fonts.google.com" target="_blank">Google Fonts</a>. Plugin tự load font này từ Google. <strong>Để trống</strong> thì dùng font sẵn có của web (nên để trống nếu web dùng font riêng như font hãng xe). Sau khi lưu, vào
                                 <strong>Elementor → Site Settings → Typography</strong> để đặt cùng font cho nhất quán.
                             </p>
                         </td>

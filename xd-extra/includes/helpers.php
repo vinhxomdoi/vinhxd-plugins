@@ -9,10 +9,29 @@ function xd_info( $key = null, $default = '' ) {
 	if ( $info === null ) {
 		$info = get_option( 'thong-tin', [] );
 		if ( ! is_array( $info ) ) $info = [];
+		// VinhXD Ô tô: ô Zalo để trống = dùng hotline, giờ làm việc lưu ở "gio-mo-cua".
+		if ( defined( 'VINHXD_OTO_VERSION' ) && empty( $info['zalo'] ) && ! empty( $info['sdt'] ) ) $info['zalo'] = $info['sdt'];
+		if ( empty( $info['gio-lam-viec'] ) && ! empty( $info['gio-mo-cua'] ) ) $info['gio-lam-viec'] = $info['gio-mo-cua'];
 	}
 	if ( $key === null ) return $info;
 	$val = $info[ $key ] ?? $default;
 	return is_string( $val ) ? trim( $val ) : $val;
+}
+
+/** Màu Primary / Secondary / Text trong Elementor → Site Settings → Global Colors ('' nếu không có). */
+function xd_kit_color( $key ) {
+	if ( ! in_array( $key, [ 'primary', 'secondary', 'text' ], true ) || ! did_action( 'elementor/loaded' ) ) return '';
+	$kit = get_post_meta( absint( get_option( 'elementor_active_kit' ) ), '_elementor_page_settings', true );
+	foreach ( (array) ( is_array( $kit ) ? ( $kit['system_colors'] ?? [] ) : [] ) as $c ) {
+		if ( ( $c['_id'] ?? '' ) === $key ) return (string) sanitize_hex_color( substr( (string) ( $c['color'] ?? '' ), 0, 7 ) );
+	}
+	return '';
+}
+
+/** Màu điền sẵn ở trang Design khi chưa lưu: theo Elementor, không có thì màu Vĩnh XD. */
+function xd_design_default( $key ) {
+	$def = [ 'primary' => '#1d9e75', 'secondary' => '#0f6e56', 'text' => '#454545', 'accent' => '#f7c315' ];
+	return xd_kit_color( $key ) ?: ( $def[ $key ] ?? '' );
 }
 
 /** Số điện thoại chỉ giữ số và dấu + để dùng trong tel: */
@@ -55,11 +74,14 @@ function xd_icon( $name, $size = 20 ) {
 		'eye'   => 'M12 4.5C7 4.5 2.7 7.6 1 12c1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5C21.3 7.6 17 4.5 12 4.5zm0 12.5a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z',
 		'tag'   => 'M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z',
 		'fb'    => 'M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3V2z',
+		'msg'   => 'M12 2C6.5 2 2 6.1 2 11.3c0 2.9 1.4 5.4 3.6 7.1V22l3.3-1.8c1 .3 2 .4 3.1.4 5.5 0 10-4.1 10-9.3S17.5 2 12 2zm1 12.4l-2.6-2.7-4.9 2.7 5.5-5.8 2.6 2.7 4.9-2.7-5.5 5.8z',
+		'doc'   => 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
+		'close' => 'M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
 		'up'    => 'M12 7.6l-7.3 7.3 1.4 1.4L12 10.4l5.9 5.9 1.4-1.4z',
 	];
 	if ( ! isset( $paths[ $name ] ) ) return '';
 	$s = (int) $size;
-	return '<svg viewBox="0 0 24 24" width="' . $s . '" height="' . $s . '" fill="currentColor" aria-hidden="true" focusable="false"><path d="' . $paths[ $name ] . '"/></svg>';
+	return '<svg viewBox="0 0 24 24" width="' . $s . '" height="' . $s . '" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="' . $paths[ $name ] . '"/></svg>';
 }
 
 /**
@@ -86,4 +108,35 @@ function xd_shortcode_css( $handle, $file ) {
 	$path = XD_ASSETS_DIR . 'css/' . $file;
 	if ( ! is_readable( $path ) ) return '';
 	return '<style id="' . esc_attr( $handle ) . '-inline">' . file_get_contents( $path ) . '</style>';
+}
+
+/** Đang dùng Theme XD (hoặc child theme của nó). */
+function xd_is_theme_xd() {
+	return defined( 'TXD_VERSION' ) || get_template() === 'theme-xd';
+}
+
+/**
+ * Có dùng mẫu $tpl (xd_tpl_single_post | xd_tpl_archive_post) của plugin không.
+ * Chưa lưu lần nào: bật, trừ web cài mới trên Theme XD (theme đã có mẫu Tin tức riêng).
+ */
+function xd_tpl_on( $tpl ) {
+	$v = get_option( $tpl, null );
+	if ( $v !== null && $v !== false ) return $v === '1';
+	return get_option( 'xd_extra_version' ) || ! xd_is_theme_xd();
+}
+
+/** Giá xe để hiển thị: số thuần (529000000) -> 529.000.000đ, chữ thì giữ nguyên. */
+function xd_price( $v ) {
+	$v = is_scalar( $v ) ? trim( (string) $v ) : '';
+	return preg_match( '/^\d{7,}$/', $v ) ? number_format( (float) $v, 0, ',', '.' ) . 'đ' : $v;
+}
+
+/** Web đã tự viết CSS cho .xd-uudai-* (CSS toàn site, Theme XD, Customizer) thì không nạp uu-dai.css để khỏi đổi giao diện cũ. */
+function xd_uudai_css_on() {
+	static $on = null;
+	if ( $on === null ) {
+		$css = get_option( 'xd_global_css', '' ) . get_option( 'txd_custom_css', '' ) . wp_get_custom_css();
+		$on  = (bool) apply_filters( 'xd_uudai_css', strpos( $css, '.xd-uudai' ) === false );
+	}
+	return $on;
 }
